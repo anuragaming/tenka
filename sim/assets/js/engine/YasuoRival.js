@@ -1,7 +1,7 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
-import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives6';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives6';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives6';
 
 const PAD = 52;
 const physical = (b, target, raw, bonusPen = 0) =>
@@ -68,7 +68,8 @@ export const YasuoRival = {
         const killsWithQ = m => !claimed(m) && naturalLoss(m) <= physical(b, m, qRaw);
         const cannon = targets.filter(m => m.type === 'siege' || m.type === 'super').sort(priority)[0];
         // 11. Compare healthy minion counts on both sides of the current wave.
-        const localFriends = Lane.list.filter(m => m.team === b.team && m.alive && m.hp > m.maxHp * .35 && dist(m, b) < 900);
+        const localFriends = brain.laneView(b).friendly.filter(m => m.hp > m.maxHp * .35 &&
+            (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < 900 ** 2);
         const enemyCount = safe.filter(m => m.hp > m.maxHp * .35 && dist(m, b) < 900).length;
         const opposing = foes.some(e => dist(e, b) < tactics.pokeReach(b, e) + 110);
         const ownTower = brain.W.structures.some(s => s.alive && s.kind === 'turret' && !s.isFountain &&
@@ -159,7 +160,8 @@ export const YasuoRival = {
         // 29. Leave room for an imminent melee AA unless this Q can finish or hit multiple champions.
         const autoReady = b.lastAttack + 1 / b.s.as - Game.time;
         const qDamage = physical(b, target, YasuoRules.qDamage(b.ranks.Q, b.s));
-        if (!tornado && autoReady <= .13 && dist(b, target) <= b.s.range + target.r &&
+        const pointBlank = dist(b, target) < 120;
+        if (!tornado && !pointBlank && autoReady <= .13 && dist(b, target) <= b.s.range + target.r &&
             shieldedHealth(target) > qDamage && line.units.filter(e => e.isChamp).length === 1) return false;
         // 32. Keep an early tornado for an imminent multi-target opening.
         const other = foes.some(e => e !== target && dist(e, target) < 420 && dist(e, b) < Q.q3Range + 60);
@@ -313,6 +315,13 @@ export const YasuoRival = {
                 : physical >= 2 && critical >= 2 ? '3143' : '6333');
         // Two critical items preserve the existing Yasuo power spike even when the last slots change.
         const core = ['3184', boots, '3046', '3031'];
+        const livingComposition = brain.list.filter(unit => unit !== b && !unit.onlineGone);
+        const solo = physical >= 2 && !livingComposition.some(unit => unit.team === b.team);
+        const holdWave = b.deaths > 0 && b.cs >= 8 && (b.s.lifesteal || 0) < 10;
+        if (solo && (holdWave || items.includes('1053') || items.includes('3153'))) {
+            const early = ['3184', boots, '3153', '3046', '3031'];
+            return [...early, antiArmor || defense, antiArmor ? defense : '3072'];
+        }
         if (antiArmor) return [...core, antiArmor, '3072', defense];
         return [...core, '3072', defense, physical >= 2 ? '3153' : '3156'];
     },

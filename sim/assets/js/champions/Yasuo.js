@@ -451,7 +451,7 @@ const KIT = {
     },
     dur(name) { return this.clips[name]?.duration || 1; },
     onFinished(action) {
-        if (action !== this.cur || this.dying) return;
+        if (Online.guest || action !== this.cur || this.dying) return;
         const then = this.once; this.once = null;
         if (typeof then === 'string') this.play(then);
         else if (typeof then === 'function') then();

@@ -1,4 +1,4 @@
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives6';
 import { takeMissile, releaseMissile, faceMissile } from './RenderPool.js?v=20261203-bush-mastery';
 import { GROUND_Y } from './Map3DEngine.js?v=20261202-frame-stability';
 import { SorakaFx } from '../champions/SorakaFx.js?v=20261203-soraka-presentation';
@@ -14,7 +14,7 @@ const lerpAngle = (a, b, t) => {
     const d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
     return a + d * t;
 };
-const isLoopPose = p => !p || /^(idle|run|walk)/i.test(p);
+const isLoopPose = p => !p || /^(idle|run|walk|sheath_run)/i.test(p) || /_loop$/i.test(p);
 const SKILLS = ['Q', 'W', 'E', 'R'];
 const targetStats = ({ ad, ap, as, haste, crit, ms, armor, mr }) => ({
     ad: short(ad), ap: short(ap), as: short2(as), haste: short(haste), crit: short(crit), ms: short(ms), armor: short(armor), mr: short(mr)
@@ -686,6 +686,32 @@ export class OnlineMatch {
         if (prev.championEffects) for (const row of prev.championEffects) this._prevFx.set(row[0], row);
     }
 
+    syncPose(kit, animRow, dt, newFrame) {
+        if (!kit) return;
+        const qStacks = animRow.q || 0;
+        if (kit.qStacks !== qStacks && kit.setQIcon) { kit.qStacks = qStacks; kit.setQIcon(false); }
+        if (animRow.dead) kit.startDeath();
+        else if (kit.dying) kit.restoreIdle();
+        const run = kit.id === 'Soraka' || kit.id === 'LeeSin' ? 'run' : kit.id === 'Leblanc' ? 'run1' : 'Run1';
+        const idle = kit.id === 'LeeSin' ? 'idle' : (kit.id === 'Soraka' || kit.id === 'Leblanc') ? 'idle1' : 'Idle1';
+        const pose = animRow.pose || (animRow.walking ? run : idle);
+        const poseTime = Number.isFinite(animRow.poseTime) ? animRow.poseTime : null;
+        const once = Boolean(animRow.poseOnce);
+        const speed = Number.isFinite(animRow.poseSpeed) ? animRow.poseSpeed : 1;
+        const changed = !animRow.dead && kit.curName !== pose;
+        const restarted = !animRow.dead && !changed && once && poseTime !== null &&
+            kit._netPoseName === pose && Number.isFinite(kit._netPoseTime) && (poseTime + 0.10 < kit._netPoseTime);
+        if (changed || restarted) kit.play(pose, { once, restart: restarted, speed });
+        if (kit.cur && (!animRow.dead || animRow.pose === kit.curName) && poseTime !== null) {
+            if (changed || restarted) kit.cur.time = poseTime;
+            else if (newFrame && !isLoopPose(pose) && Math.abs(kit.cur.time - poseTime) > 0.22) kit.cur.time = poseTime;
+        }
+        if (kit.cur && (!animRow.dead || animRow.pose === kit.curName)) kit.cur.timeScale = speed;
+        kit._netPoseName = pose;
+        if (poseTime !== null) kit._netPoseTime = poseTime;
+        if (animRow.dead || (!animRow.stasis && !animRow.iced)) kit.advancePose(dt, Boolean(animRow.walking));
+    }
+
     renderSelf(unit, prevRow, nextRow, latestRow, alpha, dt, newFrame) {
         const row = latestRow || nextRow;
         const st = Game.st, kit = this.W.kit;
@@ -762,21 +788,7 @@ export class OnlineMatch {
         }
 
         if (!kit) return;
-        const qStacks = animRow.q || 0;
-        if (kit.qStacks !== qStacks && kit.setQIcon) { kit.qStacks = qStacks; kit.setQIcon(false); }
-        if (animRow.dead) kit.startDeath();
-        else if (kit.dying) kit.restoreIdle();
-        const run = kit.id === 'Soraka' || kit.id === 'LeeSin' ? 'run' : kit.id === 'Leblanc' ? 'run1' : 'Run1';
-        const idle = kit.id === 'LeeSin' ? 'idle' : (kit.id === 'Soraka' || kit.id === 'Leblanc') ? 'idle1' : 'Idle1';
-        const pose = animRow.pose || (animRow.walking ? run : idle);
-        const changed = !animRow.dead && kit.curName !== pose;
-        if (changed) kit.play(pose, { once: Boolean(animRow.poseOnce), speed: animRow.poseSpeed || 1 });
-        if (kit.cur && (!animRow.dead || animRow.pose === kit.curName) && Number.isFinite(animRow.poseTime)) {
-            if (changed) kit.cur.time = animRow.poseTime;
-            else if (newFrame && !isLoopPose(pose) && Math.abs(kit.cur.time - animRow.poseTime) > 0.25) kit.cur.time = animRow.poseTime;
-        }
-        if (kit.cur && (!animRow.dead || animRow.pose === kit.curName)) kit.cur.timeScale = Number.isFinite(animRow.poseSpeed) ? animRow.poseSpeed : 1;
-        if (animRow.dead || (!animRow.stasis && !animRow.iced)) kit.advancePose(dt, Boolean(animRow.walking));
+        this.syncPose(kit, animRow, dt, newFrame);
 
         const p = kit.group.position;
         const liftY = (rawX, rawY, rawZ, flying) => {
@@ -862,21 +874,7 @@ export class OnlineMatch {
         if (row.stats) Object.assign(unit.s, row.stats, { hp: row.maxHp, mp: row.mpMax });
         else { unit.s.hp = row.maxHp; unit.s.mp = row.mpMax; }
         if (!kit) return;
-        const rQ = row.q || 0;
-        if (kit.qStacks !== rQ && kit.setQIcon) { kit.qStacks = rQ; kit.setQIcon(false); }
-        if (row.dead) kit.startDeath();
-        else if (kit.dying) kit.restoreIdle();
-        const rRun = kit.id === 'Soraka' || kit.id === 'LeeSin' ? 'run' : kit.id === 'Leblanc' ? 'run1' : 'Run1';
-        const rIdle = kit.id === 'LeeSin' ? 'idle' : (kit.id === 'Soraka' || kit.id === 'Leblanc') ? 'idle1' : 'Idle1';
-        const pose = row.pose || (row.walking ? rRun : rIdle);
-        const changed = !row.dead && kit.curName !== pose;
-        if (changed) kit.play(pose, { once: Boolean(row.poseOnce), speed: row.poseSpeed || 1 });
-        if (kit.cur && (!row.dead || row.pose === kit.curName) && Number.isFinite(row.poseTime)) {
-            if (changed) kit.cur.time = row.poseTime;
-            else if (newFrame && !isLoopPose(pose) && Math.abs(kit.cur.time - row.poseTime) > 0.25) kit.cur.time = row.poseTime;
-        }
-        if (kit.cur && (!row.dead || row.pose === kit.curName)) kit.cur.timeScale = Number.isFinite(row.poseSpeed) ? row.poseSpeed : 1;
-        if (row.dead || (!row.stasis && !row.iced)) kit.advancePose(dt, Boolean(row.walking));
+        this.syncPose(kit, row, dt, newFrame);
         if (row.model) {
             const [x, y, z, yaw] = row.model;
             const pm = canLerp && prevRow.model ? prevRow.model : null;
@@ -1044,15 +1042,20 @@ export class OnlineMatch {
             const aClamped = Math.max(0, Math.min(1, alpha));
             const agents = this.W.engine.poroAgents;
             for (let i = 0; i < poros.length; i++) {
-                const mesh = agents[i]?.mesh;
+                const agent = agents[i];
+                const mesh = agent?.mesh;
                 if (!mesh) continue;
-                const [x, z, yaw, scale] = poros[i];
+                const [x, z, yaw, rawScale] = poros[i];
+                const baseScale = Number.isFinite(mesh.userData?.scale) ? mesh.userData.scale : 0.28;
+                const scale = Number.isFinite(rawScale) && rawScale > 0.05 && rawScale < 1.8 ? rawScale : baseScale;
+                const ox = mesh.position.x, oz = mesh.position.z;
                 const pp = prevPoros && prevPoros[i];
                 if (pp && Math.hypot(x - pp[0], z - pp[1]) < 350) {
                     mesh.position.x = pp[0] + (x - pp[0]) * aClamped;
                     mesh.position.z = pp[1] + (z - pp[1]) * aClamped;
                     mesh.rotation.y = lerpAngle(pp[2], yaw, aClamped);
-                    mesh.scale.setScalar(pp[3] + (scale - pp[3]) * aClamped);
+                    const pScale = Number.isFinite(pp[3]) && pp[3] > 0.05 && pp[3] < 1.8 ? pp[3] : scale;
+                    mesh.scale.setScalar(pScale + (scale - pScale) * aClamped);
                 } else {
                     const k = Math.min(1, dt * 14);
                     mesh.position.x += (x - mesh.position.x) * k;
@@ -1060,6 +1063,12 @@ export class OnlineMatch {
                     mesh.rotation.y = lerpAngle(mesh.rotation.y, yaw, k);
                     mesh.scale.setScalar(scale);
                 }
+                if (Online.serverAuth) {
+                    const py = this.W.engine.terrainHeight.actorGround(mesh.position.x, mesh.position.z);
+                    if (Number.isFinite(py)) mesh.position.y = py;
+                }
+                const moved = Math.hypot(mesh.position.x - ox, mesh.position.z - oz);
+                this.W.engine.playEntityClip?.(agent, moved > 0.35 ? 'run' : 'idle');
             }
         }
         Online.updatePing();
@@ -1211,18 +1220,19 @@ export class OnlineMatch {
             const ix = pr ? pr[1] + (x - pr[1]) * aPos : x;
             const iy = pr ? pr[2] + (y - pr[2]) * aPos : y;
             const ih = pr ? pr[3] + (height - pr[3]) * aPos : height;
+            const ground = Online.serverAuth ? this.W.engine.terrainHeight.actorGround(ix, MAP_SIZE - iy) : GROUND_Y;
             if (!mesh) {
                 mesh = takeMissile(size, color, .95, true, skin);
-                mesh.position.set(ix, GROUND_Y + ih, MAP_SIZE - iy);
+                mesh.position.set(ix, ground + ih, MAP_SIZE - iy);
                 this.W.engine.groups.gameplay.add(mesh);
                 this.shots.set(id, mesh);
             } else if (pr) {
-                mesh.position.set(ix, GROUND_Y + ih, MAP_SIZE - iy);
+                mesh.position.set(ix, ground + ih, MAP_SIZE - iy);
                 faceMissile(mesh, this.W.engine.camera, x - pr[1], y - pr[2]);
             } else {
                 const w = Math.min(dt * 32, 1);
                 mesh.position.x += (ix - mesh.position.x) * w;
-                mesh.position.y += (GROUND_Y + ih - mesh.position.y) * w;
+                mesh.position.y += (ground + ih - mesh.position.y) * w;
                 mesh.position.z += (MAP_SIZE - iy - mesh.position.z) * w;
             }
         }
@@ -1272,6 +1282,7 @@ export class OnlineMatch {
         const aClamped = Math.max(0, Math.min(1, alpha));
         const aPos = Math.min(1.35, alpha);
         let dirtyFx = false;
+        const adjY = (rx, ry, rz) => Online.serverAuth ? this.W.engine.terrainHeight.actorGround(rx, rz) + (ry - GROUND_Y) : ry;
         for (let i = 0; i < rows.length; i++) {
             const [id, kind, mesh, tex, normal, anchorStart, x, y, z, rx, ry, rz, sx, sy, sz, opacity, color, scroll, u, v, angle, round] = rows[i];
             let effect = this.effects.get(id);
@@ -1279,7 +1290,7 @@ export class OnlineMatch {
                 const point = this.W.from3D(x, z);
                 effect = fx[kind]({ ...point, mesh, tex, normal, anchorStart, round, color, scroll: scroll ? [0, 0] : undefined, dur: 3600 });
                 if (!effect) continue;
-                effect.m.position.set(x, y, z);
+                effect.m.position.set(x, adjY(x, y, z), z);
                 this.effects.set(id, effect);
                 dirtyFx = true;
             }
@@ -1287,7 +1298,9 @@ export class OnlineMatch {
             const m = effect.m, p = m.position;
             const pr = this._prevFx.get(id);
             if (pr) {
-                p.set(pr[6] + (x - pr[6]) * aPos, pr[7] + (y - pr[7]) * aPos, pr[8] + (z - pr[8]) * aPos);
+                const ex = pr[6] + (x - pr[6]) * aPos;
+                const ez = pr[8] + (z - pr[8]) * aPos;
+                p.set(ex, adjY(ex, pr[7] + (y - pr[7]) * aPos, ez), ez);
                 m.rotation.set(lerpAngle(pr[9], rx, aClamped), lerpAngle(pr[10], ry, aClamped), lerpAngle(pr[11], rz, aClamped));
                 m.scale.set(pr[12] + (sx - pr[12]) * aClamped, pr[13] + (sy - pr[13]) * aClamped, pr[14] + (sz - pr[14]) * aClamped);
                 m.material.opacity = pr[15] + (opacity - pr[15]) * aClamped;
@@ -1296,7 +1309,8 @@ export class OnlineMatch {
                 }
             } else {
                 const weight = Math.min(dt * 32, 1);
-                p.set(p.x + (x - p.x) * weight, p.y + (y - p.y) * weight, p.z + (z - p.z) * weight);
+                const ey = adjY(x, y, z);
+                p.set(p.x + (x - p.x) * weight, p.y + (ey - p.y) * weight, p.z + (z - p.z) * weight);
                 m.rotation.set(rx, ry, rz);
                 m.scale.set(sx, sy, sz);
                 m.material.opacity = opacity;

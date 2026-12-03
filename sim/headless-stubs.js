@@ -39,6 +39,10 @@ function createHeadlessStubs(THREE, TerrainHeightClass, clipDurations, getOnline
         },
     };
 
+    const makeDummyTracks = dur => [
+        new THREE.VectorKeyframeTrack('Root.position', new Float32Array([0, dur]), new Float32Array([0, 0, 0, 0, 0, 0])),
+    ];
+
     const AnmParser = {
         parseToThreeClip(_buf, _skl, clipName = 'anim') {
             let dur = clipDurations?.[clipName];
@@ -46,7 +50,7 @@ function createHeadlessStubs(THREE, TerrainHeightClass, clipDurations, getOnline
                 const shortName = String(clipName).split('@')[0];
                 dur = clipDurations?.[`minion_${shortName}`] || 1.0;
             }
-            return new THREE.AnimationClip(clipName, dur, []);
+            return new THREE.AnimationClip(clipName, dur, makeDummyTracks(dur));
         },
     };
 
@@ -118,13 +122,25 @@ function createHeadlessStubs(THREE, TerrainHeightClass, clipDurations, getOnline
                 this.mapBounds = this.manifest.minimap.bounds;
             }
             this.terrainHeight.clear();
-            this.poroAgents = (this.manifest?.entities?.poros || []).slice(0, 8).map(p => {
+            this.poroAgents = (this.manifest?.entities?.poros || []).map(p => {
                 const mesh = new THREE.Group();
                 const pos = p.position || [6400, GROUND_Y, 6400];
+                const scale = Number.isFinite(p.scale) && p.scale > 0 ? p.scale : 0.28;
                 mesh.position.set(pos[0], pos[1], pos[2]);
                 mesh.rotation.y = p.rotationY || 0;
-                mesh.scale.setScalar(1);
-                return { mesh, baseX: pos[0], baseZ: pos[2] };
+                mesh.scale.setScalar(scale);
+                const home = new THREE.Vector3(pos[0], pos[1], pos[2]);
+                return {
+                    mesh,
+                    baseX: pos[0],
+                    baseZ: pos[2],
+                    home,
+                    target: home.clone(),
+                    speed: 95 + Math.random() * 55,
+                    waitTimer: 0.8 + Math.random() * 2.5,
+                    wanderRadius: 280 + Math.random() * 180,
+                    activeClip: 'idle',
+                };
             });
             return this.manifest;
         }
@@ -142,7 +158,7 @@ function createHeadlessStubs(THREE, TerrainHeightClass, clipDurations, getOnline
             const clips = {};
             for (const n of ['idle', 'run', 'attack', 'death']) {
                 const dur = clipDurations?.[`minion_${n}`] || (n === 'attack' ? 1.0 : n === 'death' ? 1.2 : 0.8);
-                clips[n] = new THREE.AnimationClip(`minion_${n}`, dur, []);
+                clips[n] = new THREE.AnimationClip(`minion_${n}`, dur, makeDummyTracks(dur));
             }
             const tpl = {
                 def,
@@ -229,7 +245,36 @@ function createHeadlessStubs(THREE, TerrainHeightClass, clipDurations, getOnline
         raycastStructure() { return null; }
         rotateFreeCamera() {}
         resize() {}
-        update() {}
+        update(dt) {
+            if (!Number.isFinite(dt) || dt <= 0) return;
+            if (this.groups.poros.visible) {
+                for (const p of this.poroAgents) {
+                    if (p.waitTimer > 0) {
+                        p.waitTimer -= dt;
+                        p.activeClip = 'idle';
+                        if (p.waitTimer <= 0) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const d = 90 + Math.random() * p.wanderRadius;
+                            p.target.set(p.home.x + Math.cos(angle) * d, p.home.y, p.home.z + Math.sin(angle) * d);
+                        }
+                    } else {
+                        const dx = p.target.x - p.mesh.position.x;
+                        const dz = p.target.z - p.mesh.position.z;
+                        const d = Math.hypot(dx, dz);
+                        if (d < 14) {
+                            p.waitTimer = 1.8 + Math.random() * 2.8;
+                            p.activeClip = 'idle';
+                        } else {
+                            p.activeClip = 'run';
+                            const step = Math.min(d, p.speed * dt);
+                            p.mesh.position.x += (dx / d) * step;
+                            p.mesh.position.z += (dz / d) * step;
+                            p.mesh.rotation.y = Math.atan2(dx, dz);
+                        }
+                    }
+                }
+            }
+        }
         render() {}
     }
 

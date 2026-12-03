@@ -1,7 +1,7 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives6';
 import { SUMMONER_RANGE } from './AbilityRange.js?v=20261203-bush-mastery';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives6';
 
 const PAD = 52;
 const R = LeeSinRules.R;

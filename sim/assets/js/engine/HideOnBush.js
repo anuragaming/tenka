@@ -1,13 +1,14 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
-import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-objectives';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives6';
+import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-objectives6';
 import { SUMMONER_RANGE } from './AbilityRange.js?v=20261203-bush-mastery';
-import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-objectives';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives';
-import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives';
+import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-objectives6';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives6';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives6';
 
 const PAD = 52;
 const YASUO_RESPONSE = { react: .04, acc: .99, aggr: .88, retreat: .20, dive: .36 };
+const WAVE_SPLASH = { Soraka: 'Q', Leblanc: 'W' };
 const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 const styles = [
     { watch: .95, risk: .055, emote: 2, playerKill: ['Bạn dồn hết chiêu vào khoảng không rồi.', 'Mình vẫn còn giữ tốc biến đấy.'],
@@ -115,6 +116,7 @@ export const HideOnBush = {
         b.cannonUsed = false;
         b.cannonEntryUntil = 0;
         b.split = null;
+        b.splitGeometry = null;
         b.wavePost = null;
         b.followUpUntil = 0;
         b.rivalLastKill = -Infinity;
@@ -247,11 +249,13 @@ export const HideOnBush = {
         const now = Game.time, K = b.kit;
         const ownHp = b.hp + this.shield(b) + (b.mp >= b.s.mp - 1 ? YasuoRules.shield(b.level, b.s.shielding) * .72 : 0);
         const readyQ = b.ranks.Q && K.a.cdLeft('Q') <= .48;
-        const wave = Lane.list.filter(m => m.alive && dist(m, b) < 880);
+        const { friendly, hostile } = brain.laneView(b);
+        const wave = friendly.filter(m => (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < 1490 ** 2).concat(hostile);
+        const waveScores = [];
         let pick = null, best = .11;
         for (const foe of foes) {
             const distance = dist(b, foe);
-            if (distance > 890 || !this.observed(b, foe) || brain.W.underEnemyTurret(foe, b.team)) continue;
+            if (!this.observed(b, foe) || distance > 890 || brain.W.underEnemyTurret(foe, b.team)) continue;
             const hp = foe.hp + this.shield(foe);
             const danger = foes.reduce((sum, other) => {
                 if (other === foe || other.airUntil > now + .3) return sum;
@@ -260,22 +264,33 @@ export const HideOnBush = {
                 return sum + Math.max(0, 1 - Math.max(0, gap - 240) / 650) * (other.hp / other.maxHp < .25 ? .22 : .43) * delayed;
             }, 0);
             const help = allies.some(a => a.hp > a.maxHp * .36 && dist(a, foe) < 570) ? .20 : 0;
-            const waveEdge = clamp(wave.reduce((value, m) => {
-                if (dist(m, foe) > 540) return value;
-                const weight = m.type === 'siege' || m.type === 'super' ? .065 : .026;
-                return value + (m.team === b.team ? 1 : -1) * weight * m.hp / m.maxHp;
-            }, 0), -.17, .17);
+            let waveScore = waveScores.find(entry => (entry.x - foe.x) ** 2 + (entry.y - foe.y) ** 2 < 115 ** 2);
+            if (!waveScore) {
+                let edge = 0;
+                for (const m of wave) {
+                    if ((m.x - foe.x) ** 2 + (m.y - foe.y) ** 2 > 600 ** 2) continue;
+                    const weight = m.type === 'siege' || m.type === 'super' ? .065 : .026;
+                    edge += (m.team === b.team ? 1 : -1) * weight * m.hp / m.maxHp;
+                }
+                waveScore = { x: foe.x, y: foe.y, edge: clamp(edge, -.19, .19) };
+                waveScores.push(waveScore);
+            }
+            const waveEdge = waveScore.edge;
             const turret = brain.W.structures.some(t => t.alive && t.team === b.team && t.kind === 'turret' &&
                 (t.tgt === foe || foe.isPlayer && t.tgt === 'me')) ? .21 : 0;
-            const exposed = b.motion.get(foe)?.punishUntil > now || foe.airUntil > now + .15 || RivalCombat.opening(b, foe);
+            const state = Mayhem.stateOf(foe);
+            const disabled = foe.airUntil > now + .15 || state?.stunUntil > now + .10 || state?.rootUntil > now + .2 ||
+                state?.silencedUntil > now + .04;
+            const exposed = disabled || b.motion.get(foe)?.punishUntil > now || RivalCombat.opening(b, foe);
             const reach = readyQ ? (K.qStacks >= 2 ? YasuoRules.Q.q3Range - 55 : YasuoRules.Q.range + foe.r * .4) : b.s.range + foe.r + 45;
             const finish = distance <= reach + 60 && this.finishDamage(b, foe) >= hp * 1.08;
             const continueFight = this.isCommitted(b, foe) && distance < 630;
             const follow = b.followUpUntil > now && foes.length === 1 && b.hp > b.maxHp * .36;
             if ((b.hp < b.maxHp * .36 && !finish && !turret) || (danger > .28 && !finish && !exposed && help + turret + waveEdge < .13)) continue;
-            const score = ownHp / b.maxHp - hp / foe.maxHp + (b.level - (foe.lvl ?? foe.level ?? b.level)) * .04 + help + turret + waveEdge - danger +
+            const score = ownHp / b.maxHp - hp / foe.maxHp + (b.level - (foe.lvl ?? foe.level ?? b.level)) * .04 + help + turret +
+                waveEdge * (b.level <= 5 ? 1.25 : 1) - danger +
                 (finish ? .45 : 0) + (readyQ ? .085 : 0) + (exposed ? .15 : 0) + (continueFight ? .08 : 0) - Math.max(0, distance - 370) / 2550;
-            const total = score + (follow ? .11 : 0);
+            const total = score + (follow ? .11 : 0) - (foe === b.rivalNemesis && !finish && !disabled ? .095 : 0);
             if (total > best) { pick = foe; best = total; }
         }
         return pick;
@@ -322,6 +337,9 @@ export const HideOnBush = {
         const opening = RivalCombat.opening(b, target) || b.motion.get(target)?.punishUntil > Game.time || this.isCommitted(b, target) || target.airUntil > Game.time ||
             targetState.stunUntil > Game.time + .18 || targetState.rootUntil > Game.time + .28;
         const finish = this.finishDamage(b, target) >= target.hp + this.shield(target);
+        const hasWall = b.kit.id === 'Yasuo' && b.ranks.W && b.kit.a.cdLeft('W') <= 0;
+        const multiThreat = neighbors > support;
+        if (multiThreat && !poised && !hasWall && b.kit.qStacks < 2 && !finish) return false;
         if (hp < .38 || neighbors >= support + 2 && !poised) return false;
         const milestone = level => Number(level >= 6) + Number(level >= 11) + Number(level >= 16);
         const completedItems = unit => (unit.items || []).filter(id => Data.items[id]?.gold?.total >= 2200).length;
@@ -332,7 +350,9 @@ export const HideOnBush = {
         const defenseAugment = this.shield(b) > b.maxHp * .08 && RivalCombat.augments(b).defense ? .05 : 0;
         const withoutSummoners = b.kit.a.cdLeft('D') > 0 && b.kit.a.cdLeft('F') > 0;
         const noImmediateEscape = withoutSummoners || Game.time - (b.rivalFlashAt ?? -Infinity) < 30;
-        const caution = noImmediateEscape && neighbors > support ? .06 : 0;
+        const rangedThreats = foes.some(e => this.attackRange(e) > 300 && dist(e, target) < 900);
+        const caution = (noImmediateEscape && multiThreat ? .06 : 0) +
+            (rangedThreats && b.kit.id === 'Yasuo' && !hasWall && !poised ? .09 : 0);
         const edge = hp - foeHp + (support - neighbors) * .15 + (poised ? .09 : 0) +
             (opening ? .19 : 0) + (finish ? .22 : 0) + (b.rivalStyle?.risk || 0) + powerGap + momentum + armorWindow + defenseAugment - caution;
         if (requireOpening && !opening && !finish && !(neighbors === 0 && poised && hp - foeHp >= .19)) return false;
@@ -434,17 +454,26 @@ export const HideOnBush = {
         const threatened = danger.some(e => dist(e, b) <= (e.s?.range || 175) + (e.r || 65) + 185);
         const damage = danger.reduce((sum, e) => sum + (e.ad || e.s?.ad || 60), 0);
         if (threatened && health < damage * 1.55 && health < b.maxHp * .29 &&
-            now - (b.threatHitAt ?? -Infinity) < 1 && this.flashReady(b)) {
-            const angle = Math.atan2(b.dest.y - b.y, b.dest.x - b.x);
-            const before = Math.min(...near.map(e => dist(e, b)));
-            const distance = SUMMONER_RANGE.SummonerFlash - 8;
-            for (const turn of [0, .42, -.42, .85, -.85]) {
-                const p = { x: b.x + Math.cos(angle + turn) * distance, y: b.y + Math.sin(angle + turn) * distance };
-                if (this.safe(brain, b, p) && near.every(e => dist(e, p) > before + 185)) {
-                    b.mode = 'escape-flash';
-                    return this.flash(brain, b, p);
-                }
+            now - (b.threatHitAt ?? -Infinity) < 1) {
+            const before = this.exitMargin(b, near);
+            const safeEscape = p => this.safe(brain, b, p) && this.exitMargin(p, near) > before + 155;
+            if (b.ranks.E && K.a.cdLeft('E') <= 0 && !Mayhem.isRooted(b)) {
+                const landing = brain.dashToward(b, brain.enemiesOf(b), b.dest, p => safeEscape(p) &&
+                    brain.safeHealStep(b, b.pos, p), 135);
+                if (landing) { b.mode = 'escape-dash'; b.target = null; return true; }
             }
+            const angle = Math.atan2(b.dest.y - b.y, b.dest.x - b.x);
+            const distance = SUMMONER_RANGE.SummonerFlash - 8;
+            let point = null, best = -Infinity;
+            const enemy = b.team === 'order' ? 'chaos' : 'order';
+            if (this.flashReady(b)) for (const turn of [0, .42, -.42, .85, -.85]) {
+                const p = { x: b.x + Math.cos(angle + turn) * distance, y: b.y + Math.sin(angle + turn) * distance };
+                if (!safeEscape(p)) continue;
+                const hidden = Nav.brushAt(p.x, p.y) && !W.visibleTo(p, enemy);
+                const score = this.exitMargin(p, near) - dist(p, b.dest) * .33 + (hidden ? 100 : 0);
+                if (score > best) { best = score; point = p; }
+            }
+            if (point && this.flash(brain, b, point)) { b.mode = 'escape-flash'; return true; }
         }
 
         if (b.ranks.R && K.a.cdLeft('R') <= 0 && b.hp > b.maxHp * .30) {
@@ -460,7 +489,8 @@ export const HideOnBush = {
                 return true;
             }
         }
-        if (!b.ranks.Q || K.a.cdLeft('Q') > 0) return false;
+        if (!b.ranks.Q || K.a.cdLeft('Q') > 0 || health < b.maxHp * .15 &&
+            !near.some(unit => dist(b, unit) < 360 && this.finishDamage(b, unit) > (unit.hp + this.shield(unit)) * 1.05)) return false;
         const tornado = K.qStacks >= 2;
         // A knock-up buys distance; a normal thrust is for pursuers already in melee reach.
         const pursuers = tornado ? near : danger.filter(e => dist(b, e) < 335);
@@ -491,13 +521,19 @@ export const HideOnBush = {
 
     pokeExit(brain, b, foes, state) {
         const { structures } = brain.W;
-        const clearance = point => Math.min(1400, ...foes.map(foe => dist(point, foe) - this.pokeReach(b, foe)));
+        const reachFor = foe => this.pokeReach(b, foe) + (foe === b.rivalNemesis ? 90 : 0);
+        const clearance = point => foes.reduce((minimum, foe) => Math.min(minimum, dist(point, foe) - reachFor(foe)), 1400);
         const current = clearance(b);
         const blocked = state.blockedUntil > Game.time ? state.blocked : null;
         const usable = point => (!blocked || dist(point, blocked) > 120) &&
             !brain.W.underEnemyTurret(point, b.team) && Nav.clearStep(point, PAD, structures);
         const plan = state.plan;
         if (plan?.kind === 'poke-exit' && dist(b, plan.point) > 110 && clearance(plan.point) >= current && usable(plan.point)) return plan;
+        if (state.pokeReviewAt > Game.time && state.pokeThreats?.length === foes.length &&
+            foes.every(foe => state.pokeThreats.includes(foe))) {
+            const cached = state.pokeCandidate;
+            return cached && usable(cached.point) && clearance(cached.point) >= current ? cached : null;
+        }
 
         const side = b.avoidSide || Math.sign(b.wing) || 1;
         let point = null, best = -Infinity;
@@ -510,11 +546,15 @@ export const HideOnBush = {
             const brush = Nav.brushAt(candidate.x, candidate.y);
             const hostile = b.team === 'order' ? 'chaos' : 'order';
             const breaksSight = brush && !brain.W.visibleTo(candidate, hostile) && foes.every(foe => Nav.brushAt(foe.x, foe.y) !== brush);
+            const covered = brain.laneView(b).friendly.some(m => dist(m, candidate) < 280 && foes.some(foe =>
+                this.attackRange(foe) > 300 && dist(m, foe) < dist(candidate, foe) - 85));
             const score = Math.min(margin, 340) - dist(b, candidate) * .25 - (direct ? 0 : 220) +
-                (breaksSight && margin > 40 ? 58 : 0);
+                (breaksSight && margin > 40 ? 58 : 0) + (covered ? 33 : 0);
             if (score > best) { point = candidate; best = score; }
         }
-        return point && { kind: 'poke-exit', point };
+        state.pokeReviewAt = Game.time + .125;
+        state.pokeThreats = foes;
+        return state.pokeCandidate = point && { kind: 'poke-exit', point };
     },
 
     canFollowUp(b, hpPct, foes) {
@@ -696,7 +736,8 @@ export const HideOnBush = {
         const side = b.avoidSide || Math.sign(b.wing) || 1;
         const turn = Math.min(.75, remaining * b.s.ms / radius * .65);
         const structures = brain.W.structures;
-        const minions = Nav.bodies().filter(body => body.u.isMinion && dist(body, b) < 400);
+        const minions = brain.bodySnapshot(b).filter(body => body.u.isMinion &&
+            (body.x - b.x) ** 2 + (body.y - b.y) ** 2 < 400 ** 2);
         let point = null, best = -Infinity;
         for (const angle of [0, turn * side, -turn * side]) {
             const p = {
@@ -849,11 +890,30 @@ export const HideOnBush = {
 
     wavePosition(brain, b, front, foes) {
         const old = b.wavePost;
-        if (old && dist(old.anchor, front) < 185 && foes.every(e => dist(e, old.point) > 425) && this.safe(brain, b, old.point)) return old.point;
+        const { friendly } = brain.laneView(b);
+        const sign = brain.sign(b);
+        const near = friendly.filter(m => dist(m, front) < 715);
+        const splash = foes.some(foe => {
+            const kit = foe.isPlayer ? brain.W.kit : foe.kit;
+            const skill = foe.champ?.id === 'Yasuo' && kit?.qStacks >= 2 ? 'Q' : WAVE_SPLASH[foe.champ?.id];
+            return skill && dist(foe, front) < 1000 && !(b.rivalCombat?.get(foe)?.ends[skill] > Game.time + 1.2);
+        });
+        const cover = point => near.reduce((count, m) => count +
+            ((brain.laneProj(m) - brain.laneProj(point)) * sign >= 38 && dist(m, point) < 585 ? 1 : 0), 0);
+        if (old && old.splash === splash && dist(old.anchor, front) < 185 && cover(old.point) >= Math.min(2, near.length) &&
+            foes.every(e => dist(e, old.point) > 425) && this.safe(brain, b, old.point)) return old.point;
         const side = b.avoidSide || Math.sign(b.wing) || 1;
-        const points = [225 * side, -225 * side, 105 * side, 0].map(width => this.offset(brain, b, front, -265, width));
-        const point = points.find(p => this.safe(brain, b, p) && foes.every(e => dist(e, p) > 425));
-        b.wavePost = point ? { point, anchor: { x: front.x, y: front.y } } : null;
+        const widths = splash ? [330 * side, -330 * side, 245 * side, -245 * side, 0] : [225 * side, -225 * side, 105 * side, 0];
+        let point = null, best = -Infinity;
+        for (const back of (splash ? [345, 485] : [265, 400])) for (const width of widths) {
+            const p = this.offset(brain, b, front, -back, width);
+            if (!this.safe(brain, b, p) || foes.some(foe => dist(foe, p) <= 425)) continue;
+            const separated = splash ? near.every(m => dist(m, p) > 210) : true;
+            const score = Math.min(2, cover(p)) * 175 + (separated ? 150 : 0) - dist(b, p) * .19 +
+                (Nav.walkSegment(b.pos, p, PAD, brain.W.structures) ? 65 : 0);
+            if (score > best) { best = score; point = p; }
+        }
+        b.wavePost = point ? { point, splash, anchor: { x: front.x, y: front.y } } : null;
         return point;
     },
 
@@ -861,9 +921,13 @@ export const HideOnBush = {
         const K = b.kit;
         const distance = dist(b, foe), critChance = clamp((b.s.crit || 0) / 100, 0, 1);
         const bonusPen = K.id === 'Yasuo' && K.rBuffUntil > Game.time ? YasuoRules.R.bonusArmorPen : 0;
-        const physical = (raw, pen = 0) => raw * 100 /
+        const armorScale = pen => 100 /
             (100 + Math.max(0, Stats.armorAfterPen(foe.armor || 0, foe.bonusArmor || 0, b.s, pen)));
-        const empowered = damage => physical(damage(false)) * (1 - critChance) + physical(damage(true), bonusPen) * critChance;
+        const baseScale = armorScale(0);
+        const critScale = critChance > 0 && bonusPen ? armorScale(bonusPen) : baseScale;
+        const physical = raw => raw * baseScale;
+        const empowered = damage => (critChance < 1 ? damage(false) * baseScale * (1 - critChance) : 0) +
+            (critChance > 0 ? damage(true) * critScale * critChance : 0);
         let total = distance <= b.s.range + foe.r + 100 ? empowered(crit => b.ad * (crit ? b.s.critDamage : 1)) : 0;
         if (K.id !== 'Yasuo') return total;
         const qRange = K.qStacks >= 2 ? YasuoRules.Q.q3Range : YasuoRules.Q.range;
@@ -882,7 +946,8 @@ export const HideOnBush = {
     },
 
     exposeScore(b, foe, foes) {
-        const neighbor = Math.min(950, ...foes.filter(e => e !== foe).map(e => dist(e, foe)));
+        let neighbor = 950;
+        for (const other of foes) if (other !== foe) neighbor = Math.min(neighbor, dist(other, foe));
         const open = b.motion.get(foe)?.exposedUntil > Game.time ? 95 : 0;
         const finish = this.finishDamage(b, foe) > foe.hp + this.shield(foe);
         return neighbor * .16 + open + (finish ? 180 : 0);
@@ -893,7 +958,9 @@ export const HideOnBush = {
     },
 
     harvestBeforeFight(brain, b, foes) {
-        if (foes.some(e => dist(e, b) < 635) || (b.hp / b.maxHp > .87 && (foes.length < 2 || b.bonusShield > b.maxHp * .24))) return false;
+        const protectedEntry = b.ranks.W && b.kit.a.cdLeft('W') <= 0 && (b.mp >= b.s.mp - 1 || b.shield > 0);
+        if (foes.some(e => dist(e, b) < (protectedEntry && this.attackRange(e) <= 300 ? 480 : 635)) ||
+            (b.hp / b.maxHp > .87 && (foes.length < 2 || b.bonusShield > b.maxHp * .24))) return false;
         const flower = brain.recoveryFlower(b, foes);
         if (!flower || dist(b, flower) > 650) return false;
         b.mode = 'harvest';
@@ -913,12 +980,20 @@ export const HideOnBush = {
         const turn = b.split?.side || Math.sign(b.wing) || 1;
         const from = Math.atan2(b.y - center.y, b.x - center.x);
         const radius = K.qStacks >= 2 ? 510 : Q.range - 73;
-        for (const offset of [.42 * turn, -.42 * turn, 0]) {
+        let best = null, high = -Infinity;
+        for (const offset of [.42 * turn, -.42 * turn, 0, .78 * turn, -.78 * turn]) {
             const p = { x: center.x + Math.cos(from + offset) * radius, y: center.y + Math.sin(from + offset) * radius };
             if (dist(p, b) > 560 || dist(p, b) < 75 || !this.safe(brain, b, p) || !Nav.walkSegment(b.pos, p, PAD, brain.W.structures)) continue;
-            if (foes.every(e => dist(e, p) > 285) && this.safe(brain, b, lerp(b, p, .5))) return { point: p, side: Math.sign(offset) || turn };
+            if (foes.some(e => dist(e, p) <= 285) || !this.safe(brain, b, lerp(b, p, .5))) continue;
+            const angle = Math.atan2(first.y - p.y, first.x - p.x);
+            const dx = Math.cos(angle), dy = Math.sin(angle), sx = second.x - p.x, sy = second.y - p.y;
+            const depth = sx * dx + sy * dy;
+            const linedUp = depth >= 0 && depth <= Q.q3Range && Math.abs(sx * dy - sy * dx) < Q.q3Width / 2 + second.r;
+            const grade = (linedUp ? K.qStacks >= 2 ? 205 : 78 : 0) +
+                dist(second, p) * .09 - dist(first, p) * .14 - dist(b, p) * .13;
+            if (grade > high) { high = grade; best = { point: p, side: Math.sign(offset) || turn }; }
         }
-        return null;
+        return best;
     },
 
     towerCounter(brain, b, foes) {
@@ -939,19 +1014,20 @@ export const HideOnBush = {
         return true;
     },
 
-    qLine(b, foes, tornado = true, weight = () => 1) {
+    qLine(b, foes, tornado = true, weight = () => 1, allowAim = null) {
         const Q = YasuoRules.Q;
         const range = tornado ? Q.q3Range : Q.range;
         const width = tornado ? Q.q3Width : Q.width;
         const castTime = YasuoRules.qCastTime(b.s, tornado);
-        const eligible = foes.filter(e => dist(b, e) <= range + (e.r || 60) + 240);
+        const eligible = foes.filter(e => (b.x - e.x) ** 2 + (b.y - e.y) ** 2 <= (range + (e.r || 60) + 240) ** 2);
         const points = eligible.map(e => this.predict(b, e, castTime + (tornado ? dist(b, e) / Q.q3Speed : 0)));
         const weights = eligible.map(weight);
         const units = [];
         let best = null;
         for (let i = 0; i < points.length; i++) for (let j = i; j < points.length; j++) {
-            if (i !== j && dist(points[i], points[j]) > range * .78 + width) continue;
+            if (i !== j && (points[i].x - points[j].x) ** 2 + (points[i].y - points[j].y) ** 2 > (range * .78 + width) ** 2) continue;
             const aim = lerp(points[i], points[j], .5);
+            if (allowAim && !allowAim(aim)) continue;
             const length = dist(b, aim);
             if (length < 1) continue;
             const dx = (aim.x - b.x) / length, dy = (aim.y - b.y) / length;
@@ -961,7 +1037,9 @@ export const HideOnBush = {
                 const p = points[k];
                 const x = p.x - b.x, y = p.y - b.y;
                 const depth = x * dx + y * dy;
-                if (depth > 25 && depth < range - 25 && Math.abs(x * dy - y * dx) < width / 2 + (eligible[k].r || 60) - 15) {
+                const reach = eligible[k].r || 60;
+                const maximum = tornado ? range - 25 : range + reach - 15;
+                if (depth > (tornado ? 10 : -18) && depth < maximum && Math.abs(x * dy - y * dx) < width / 2 + reach - 15) {
                     units.push(eligible[k]);
                     score += weights[k];
                 }
@@ -1065,7 +1143,10 @@ export const HideOnBush = {
             }
         }
         if (!inRange && this.snowball(brain, b, close[0], close)) return true;
-        const pressure = !inRange && this.pressureAngle(brain, b, close);
+        const cached = b.splitGeometry;
+        const recent = cached?.until > now && cached.targets[0] === close[0] && cached.targets[1] === close[1];
+        if (!inRange && !recent) b.splitGeometry = { targets: close, until: now + .125, plan: this.pressureAngle(brain, b, close) };
+        const pressure = !inRange && b.splitGeometry?.plan;
         if (pressure && (!b.split || b.split.until <= now)) {
             b.split = { ...pressure, until: now + .65 };
             return this.orders(b, 'pressure-angle', pressure.point);
@@ -1081,17 +1162,25 @@ export const HideOnBush = {
         for (const turn of [.35 * flank, -.35 * flank, 0, .72 * flank, -.72 * flank]) {
             candidates.push({ side: Math.sign(turn) || flank, point: { x: b.x + Math.cos(away + turn) * 310, y: b.y + Math.sin(away + turn) * 310 } });
         }
-        const viable = candidates.filter(c => this.safe(brain, b, c.point) && brain.safeRetreatPath(b, c.point, close, 350));
-        // Keep threats on one side and leave a path back through the allied wave.
-        const lineup = candidate => {
-            const p = candidate.point, [a, c] = close;
-            const alignment = ((a.x - p.x) * (c.x - p.x) + (a.y - p.y) * (c.y - p.y)) /
-                Math.max(1, dist(a, p) * dist(c, p));
-            if (alignment >= .2) return 2;
-            return alignment < -.25 ? 0 : 1;
-        };
-        viable.sort((a, c) => lineup(c) - lineup(a));
-        const point = viable.find(c => Nav.walkSegment(b.pos, c.point, PAD, brain.W.structures)) || viable[0];
+        let point = null, highest = -Infinity;
+        const [a, c] = close, structures = brain.W.structures;
+        for (const candidate of candidates) {
+            const p = candidate.point;
+            if (!this.safe(brain, b, p) || !brain.safeRetreatPath(b, p, close, 350)) continue;
+            const distanceA = dist(a, p), distanceC = dist(c, p);
+            const alignment = ((a.x - p.x) * (c.x - p.x) + (a.y - p.y) * (c.y - p.y)) / Math.max(1, distanceA * distanceC);
+            const walk = Nav.walkSegment(b.pos, p, PAD, structures);
+            const exits = [-160, 160].filter(width => {
+                const exit = this.offset(brain, b, p, -175, width);
+                return this.safe(brain, b, exit) && Nav.walkSegment(p, exit, PAD, structures);
+            }).length;
+            const hidden = Nav.brushAt(p.x, p.y) && !brain.W.visibleTo(p, a.team);
+            const dashes = minions.filter(minion => minion.alive && dist(minion, p) < YasuoRules.E.range + minion.r &&
+                dist(minion, b) > 180 && !(K.eMarks.get(minion)?.until > now)).length;
+            const score = (walk ? 350 : 0) + alignment * 160 + exits * 66 + Math.min(3, dashes) * 22 +
+                (hidden ? 48 : 0) + Math.min(distanceA, distanceC) * .10 - dist(b, p) * .20;
+            if (score > highest) { point = candidate; highest = score; }
+        }
         if (!point) return false;
         if (inRange && K.qStacks >= 2 && qReady) {
             const line = this.qLine(b, close);
@@ -1122,7 +1211,9 @@ export const HideOnBush = {
             .sort((a, c) => score(c) - score(a))[0] || null;
     },
 
-    exitMargin(point, foes) { return Math.min(900, ...foes.map(e => dist(e, point))); },
+    exitMargin(point, foes) {
+        return foes.reduce((margin, foe) => Math.min(margin, dist(foe, point)), 900);
+    },
 
     beyblade(brain, b, foes, targets) {
         return YasuoCombos.beyblade(brain, this, b, foes, targets);

@@ -1,4 +1,4 @@
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives6';
 
 const SHOP_RESET_JOKES = ['Shop xa quá, nhờ trụ đưa về.', 'Mua được đồ rồi. Phí vận chuyển hơi đau.', 'Đi bộ về lâu quá, mình đi đường tắt.'];
 

@@ -1,8 +1,8 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
-import { YasuoRival } from './YasuoRival.js?v=20261203-bush-objectives';
-import { alliedCoverTime, attackTime, travelInRange, turretDamage, turretShots } from './SiegeForecast.js?v=20261203-bush-objectives';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives6';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives6';
+import { YasuoRival } from './YasuoRival.js?v=20261203-bush-objectives6';
+import { alliedCoverTime, attackTime, travelInRange, turretDamage, turretShots } from './SiegeForecast.js?v=20261203-bush-objectives6';
 
 const PAD = 52;
 const rangeOf = tower => tower.isFountain ? MINION_CFG.fountainRange : MINION_CFG.turretRange;
@@ -94,6 +94,7 @@ function objectiveBudget(b, objective, point, towers, cover, defendIn, walk, inc
     let exposure = 0;
     const approved = [];
     for (const [tower, shots] of incoming) {
+        if (towers.includes(tower)) continue;
         exposure += tower.isFountain ? 1000 * shots : turretDamage({
             base: tower.ad || 185, heat: tower.tgt === b ? tower.heat || 0 : 0, armor: stats.armor, shots: 0, incoming: shots,
         });
@@ -101,7 +102,13 @@ function objectiveBudget(b, objective, point, towers, cover, defendIn, walk, inc
     for (const tower of towers) {
         const route = travelInRange(b, point, tower, rangeOf(tower) + b.r);
         const atStrike = inRange(tower, point, b.r);
-        if (!route && !atStrike) continue;
+        const pending = incoming.get(tower) || 0;
+        if (!route && !atStrike) {
+            if (pending) exposure += tower.isFountain ? 1000 * pending : turretDamage({
+                base: tower.ad || 185, heat: tower.tgt === b ? tower.heat || 0 : 0, armor: stats.armor, shots: 0, incoming: pending,
+            });
+            continue;
+        }
         if (tower.isFountain || !walk) return null;
         const begin = route ? approach * route.enter : approach;
         const leaveRadius = Math.max(0, rangeOf(tower) + b.r + 45 - dist(tower, point));
@@ -114,7 +121,7 @@ function objectiveBudget(b, objective, point, towers, cover, defendIn, walk, inc
         const shots = turretShots({ begin, end, coveringUntil, nextShot, interval });
         if (shots > 0 && !canDestroy && tower === objective && coveringUntil < firstHit + .50) return null;
         exposure += turretDamage({ base: tower.ad || 185, heat: tower.tgt === b ? tower.heat || 0 : 0, armor: stats.armor,
-            shots, incoming: 0 });
+            shots, incoming: pending });
         approved.push(tower);
     }
     if (exposure > remaining) return null;
@@ -178,6 +185,10 @@ function pushWave(brain, b, blockers, front, target, towers, defenders, coming) 
     const ahead = blockers.filter(unit => progress(unit) > progress(b) - 260 || front && dist(front, unit) < 480);
     const nearby = ahead.filter(unit => dist(unit, b) < 1050);
     const clear = point => clearPath(brain, b, point, towers);
+    if (kit.id === 'LeeSin' && nearby.length) {
+        const sweep = leeWave(brain, b, nearby, clear, progress);
+        if (sweep) return sweep;
+    }
     const canQ = b.ranks.Q && kit.a.cdLeft('Q') <= 0;
     if (kit.id === 'Yasuo' && nearby.length) {
         const tornado = kit.qStacks >= 2;
@@ -246,6 +257,27 @@ function escortPoint(brain, b, objective, front, towers, defenders) {
         if (dist(b, point) >= 42 && clearPath(brain, b, point, towers) && !defenders.some(foe => dist(foe, point) < 680)) return point;
     }
     return null;
+}
+
+function escortDash(brain, b, point, wave, foes, towers) {
+    const kit = b.kit, E = YasuoRules.E;
+    if (kit.id !== 'Yasuo' || !b.ranks.E || kit.a.cdLeft('E') > 0 || Mayhem.isRooted(b) || dist(b, point) < 345) return null;
+    const blocked = foes.some(foe => dist(foe, b) < 765);
+    if (blocked && kit.qStacks >= 2) return null;
+    let anchor = null, best = 220;
+    const sign = brain.sign(b);
+    for (const unit of wave) {
+        const length = dist(b, unit);
+        if (length < 1 || length > E.range + unit.r || kit.eMarks.get(unit)?.until > Game.time) continue;
+        const end = Nav.dashEnd(b.pos, { x: b.x + (unit.x - b.x) * E.dash / length,
+            y: b.y + (unit.y - b.y) * E.dash / length }, E.dash);
+        const gain = dist(b, point) - dist(end, point);
+        if (gain <= best || (brain.laneProj(end) - brain.laneProj(b)) * sign < 245 ||
+            foes.some(foe => dist(foe, end) < HideOnBush.pokeReach(b, foe) + 385) || !clearPath(brain, b, end, towers)) continue;
+        best = gain;
+        anchor = unit;
+    }
+    return anchor && { mode: 'siege-escort', skill: 'E', aimUnit: anchor, point };
 }
 
 function yasuoWave(brain, b, blockers, safe, pushing) {
@@ -358,9 +390,32 @@ export const RivalSiege = {
         b.siegeTakedowns?.clear();
     },
 
+    defendBase(brain, b, foes) {
+        const now = Game.time;
+        const endangered = brain.W.structures.filter(structure => structure.alive && structure.team === b.team &&
+            (structure.kind === 'nexus' || structure.kind === 'turret' && /_turret_nexus_[12]$/.test(structure.id)) &&
+            now - (structure.hitAt ?? -Infinity) < 2.6);
+        const nexus = endangered.find(structure => structure.kind === 'nexus');
+        const threat = nexus || endangered.find(structure => structure.hp < structure.maxHp * .67);
+        if (!threat || dist(b, threat) <= 940 || foes.some(foe => dist(b, foe) < 370) || Mayhem.realmOf(b)) return null;
+        const reach = Nav.structureClearance(threat, PAD);
+        const sign = brain.sign(b);
+        const away = brain.along(threat, -Math.max(245, reach + 50), sign);
+        const near = brain.along(threat, Math.max(315, reach + 45), sign);
+        const points = b.hp < b.maxHp * .42 ? [away, near] : [near, away];
+        for (const anchor of points) {
+            const point = brain.formationPoint(b, anchor);
+            if (Nav.clearStep(point, PAD, brain.W.structures) &&
+                !foes.some(foe => dist(foe, point) < 445 && foe.hp > b.hp * 1.35)) return point;
+        }
+        return null;
+    },
+
     press(brain, b, foes, wave) {
         const now = Game.time, push = b.siegePush;
-        if (!push || push.until <= now || b.hp < b.maxHp * .25 || Mayhem.realmOf(b) || b.kit.locked()) return null;
+        const solo = (!push || push.until <= now) && b.pressUntil > now && b.hp > b.maxHp * .54 &&
+            !foes.some(foe => dist(foe, b) < Math.max(1100, HideOnBush.pokeReach(b, foe) + 525));
+        if ((!push || push.until <= now) && !solo || b.hp < b.maxHp * .25 || Mayhem.realmOf(b) || b.kit.locked()) return null;
         const W = brain.W;
         if (W.structures.some(structure => structure.team === b.team && structure.kind === 'nexus' &&
             structure.alive && now - (structure.hitAt ?? -Infinity) < 2.1)) return null;
@@ -377,13 +432,27 @@ export const RivalSiege = {
         const cover = new Map(towers.map(tower => [tower, forecastCover(tower, friendly, b, groups.get(tower))]));
         const strike = pushStrike(brain, b, targets, towers, cover, foes, incoming);
         if (strike) return strike;
-        if (towers.some(tower => inRange(tower, b, b.r) && (tower.isFountain || tower.tgt === b || (cover.get(tower) || 0) < .45))) return null;
+        const exposed = towers.find(tower => {
+            if (!inRange(tower, b, b.r)) return false;
+            const exitTime = (rangeOf(tower) + b.r + 75 - dist(tower, b)) / b.s.ms;
+            return tower.isFountain || tower.tgt === b || (cover.get(tower) || 0) <= exitTime;
+        });
+        if (exposed) {
+            const point = brain.retreatFromTower(b, exposed);
+            return point ? { mode: 'siege-retreat', point } : null;
+        }
         const before = (a, c) => (brain.laneProj(a) - brain.laneProj(c)) * brain.sign(b);
-        const front = friendly.reduce((best, unit) => !best || before(unit, best) > 0 ? unit : best, null);
+        const hasSuperCover = minion => minion.type === 'super' && dist(minion, objective) < 1250 ? 220 : 0;
+        const front = friendly.reduce((best, unit) => {
+            if (!best) return unit;
+            return before(unit, best) + hasSuperCover(unit) - hasSuperCover(best) > 0 ? unit : best;
+        }, null);
         const coming = defenderAt(brain, b, objective, foes);
-        const clearing = pushWave(brain, b, wave, front, objective, towers, foes, coming);
-        if (clearing) return clearing;
         const point = escortPoint(brain, b, objective, front, towers, foes);
+        const dash = point && escortDash(brain, b, point, wave, foes, towers);
+        const clearing = pushWave(brain, b, wave, front, objective, towers, foes, coming);
+        if (dash && (!clearing?.aim && !clearing?.queueQ || !front || before(front, b) > 600)) return dash;
+        if (clearing) return clearing;
         if (point) return { mode: 'siege-escort', point };
         const nextWaveAt = Lane.enabled ? Math.max(0, Lane.nextWaveAt - now) : Infinity;
         const startsAt = Lane.paths[b.team]?.[0] || b.home;
@@ -477,7 +546,7 @@ export const RivalSiege = {
         return null;
     },
 
-    apply(b, plan) {
+    apply(b, plan, postFight = false) {
         b.recovery = b.relic = b.recall = b.shopReset = null;
         if (b.emoteUntil > Game.time) {
             b.kit.stopEmote();
@@ -486,7 +555,7 @@ export const RivalSiege = {
         b.mode = plan.mode;
         b.target = plan.target || null;
         b.dest = plan.target ? null : plan.point || null;
-        b.siegePlan = plan.target?.kind || plan.postFight ? plan : null;
+        b.siegePlan = plan.target?.kind || postFight ? { ...plan, postFight } : null;
         if (plan.aim) {
             b.aimPt = plan.aim;
             b.kit.cast('Q');

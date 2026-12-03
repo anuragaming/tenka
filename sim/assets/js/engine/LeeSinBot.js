@@ -1,8 +1,8 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
-import { RivalSiege } from './RivalSiege.js?v=20261203-bush-objectives';
-import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-objectives';
+import { MINION_CFG } from './Minions.js?v=20261203-bush-objectives6';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives6';
+import { RivalSiege } from './RivalSiege.js?v=20261203-bush-objectives6';
+import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-objectives6';
 
 const coverRadius = 510;
 
@@ -134,8 +134,10 @@ export const LeeSinBot = {
         const siegeThreat = towers.find(s =>
             (s.tgt === bot || s.isFountain) && dist(s, bot) < (s.isFountain ? MINION_CFG.fountainRange : MINION_CFG.turretRange) + bot.r);
         if (bot.rival && bot.siegePush?.until > now && bot.evade?.until > now) return;
+        const defendBase = bot.rival && RivalSiege.defendBase(brain, bot, visibleFoes);
+        if (defendBase) return HideOnBush.orders(bot, 'defend-base', defendBase);
         const postFight = bot.rival && RivalSiege.press(brain, bot, visibleFoes, minions);
-        if (postFight) return RivalSiege.apply(bot, postFight);
+        if (postFight) return RivalSiege.apply(bot, postFight, true);
         if (bot.shopReset && brain.advanceShopReset(bot, visibleFoes)) return;
         if (bot.rival && HideOnBush.underPoke(bot, foes)) {
             brain.recover(bot, visibleFoes, siegeThreat, true);
@@ -152,15 +154,6 @@ export const LeeSinBot = {
         }
         if (siegeThreat && brain.recover(bot, foes, siegeThreat)) return;
         if (bot.rival && HideOnBush.dodge(brain, bot, foes)) return;
-        const baseUnderAttack = bot.rival && W.structures.find(s => s.team === team && s.alive &&
-            (s.kind === 'nexus' || (s.kind === 'turret' && /nexus/i.test(s.id))) &&
-            now - (s.hitAt ?? -Infinity) < 2.4 && dist(s, bot) > 950);
-        if (baseUnderAttack && !pressure) {
-            bot.mode = 'lee-defend-base';
-            bot.target = null;
-            bot.dest = brain.formationPoint(bot, brain.along(baseUnderAttack, 370, brain.sign(bot)));
-            return;
-        }
         if (bot.rival && !siegeThreat) {
             brain.startShopReset(bot, visibleFoes, towers);
             if (brain.advanceShopReset(bot, visibleFoes) || (bot.recovery && brain.recover(bot, visibleFoes, false)) ||
