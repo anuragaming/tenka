@@ -1,0 +1,943 @@
+{
+    "status": "ok",
+    "mapId": "bilgewater",
+    "mapInfo": {
+        "id": "bilgewater",
+        "title": "Cây Cầu Đồ Tể (Butcher's Bridge)",
+        "subtitle": "Bilgewater • Đại bác phóng tướng & Hoa năng lượng giữa cầu",
+        "theme": "bilgewater",
+        "skyColor": 1446156,
+        "fogColor": 1906450,
+        "particleColor": 16758531,
+        "mapgeoPath": "data/maps/mapgeometry/map12/bilgewater.mapgeo",
+        "matBinPath": "data/maps/mapgeometry/map12/bilgewater.materials.bin",
+        "minimapPath": "assets/maps/info/map12/2dlevelminimap_bilgewater2.tex"
+    },
+    "availableMaps": [
+        {
+            "id": "base",
+            "name": "Vực Gió Hú (Howling Abyss)",
+            "badge": "Freljord"
+        },
+        {
+            "id": "bilgewater",
+            "name": "Cây Cầu Đồ Tể (Butcher's Bridge)",
+            "badge": "Bilgewater"
+        },
+        {
+            "id": "bloom",
+            "name": "Độc Đạo Koeshin (Koeshin's Crossing)",
+            "badge": "Hoa Linh"
+        }
+    ],
+    "wad": {
+        "magic": "RW",
+        "version": "3.4",
+        "entryCount": 31177,
+        "zstdMode": "FFI (zstd.dll)"
+    },
+    "mapgeo": {
+        "path": "data/maps/mapgeometry/map12/bilgewater.mapgeo",
+        "hash": "0x23c09555df79453d",
+        "meshCount": 558
+    },
+    "minimap": {
+        "path": "assets/maps/info/map12/2dlevelminimap_bilgewater2.tex",
+        "hash": "0x7156136e21958f32",
+        "bounds": {
+            "minX": -500,
+            "maxX": 13300,
+            "minZ": -500,
+            "maxZ": 13300
+        }
+    },
+    "materials": {
+        "Maps/KitPieces/TFT/Materials/Bilgewater/Default/Bottle_A_MAT": "0x2851b13511d12170",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175222_inst": "0x775cab9ca58deeee",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175174_inst": "0x4e86190e74e355f2",
+        "Maps/KitPieces/HA_Bilgewater/Materials/props_anchor_07_inst": "0xf6498687b44344cb",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Crates_01_inst": "0x4019333091a56946",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_Ground_Lane_A38_inst": "0xd9236ce42e603576",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_BridgeCutout16_inst": "0x357e70eba0193219",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bathysphere_SHOP21_inst": "0xd009a618b71cc27b",
+        "Maps/KitPieces/HA_Bilgewater/Materials/cannon_lambert35_inst": "0xaa8a4c4763276bf8",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_Ground_Lane_D39_inst": "0x65a3d978b3b360e1",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175205_inst": "0xf181f4db971bac98",
+        "Maps/KitPieces/Howling_Abyss/Crepe/Materials/Default/Crepe_Prop_Zaun_Bottle_A_MAT": "0x79f120df4caf7e5e",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_Ground_Lane_C39_inst": "0x83c61f532db79c3e",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bw_bridge_statue_a19_inst": "0x856a89b6c0f50c31",
+        "Maps/KitPieces/Howling_Abyss/Mayhem_Set003/Materials/Default/Howling_Abyss_Mayhem_Set003_StageLight_AA_MAT": "0x6486bb952830195f",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_bridge_mid_crest_a_inst": "0xd6015dfd8d57ea0a",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175171_inst": "0x8f9467af454512f6",
+        "Maps/KitPieces/Cherry/Base/Materials/Default/DesignerBlockout_Gray_A_MAT": "0xc84e4d765ec1135b",
+        "Maps/KitPieces/TFT/Materials/Bilgewater/Default/Anchor_A_MAT": "0x8acaf95a35f63886",
+        "Maps/KitPieces/Howling_Abyss/Crepe/Materials/Default/Crepe_Prop_Zaun_Sack_A_MAT": "0x2284305763a4f39c",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Decor_A_inst": "0x0ca52e4e3458ab63",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_Ground_G_MAT": "0x8c840aaf95a1deff",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_LaneTrim_Wood3_inst": "0x004219ca7abd87da",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_Barrel_A_MAT": "0x4aa6f70c9dc9f5f7",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_Ground_Lane_B37_inst": "0xb9e864479a0f1860",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175206_inst": "0xcfe3aaefd31708b0",
+        "Maps/KitPieces/Howling_Abyss/Crepe/Materials/Default/Crepe_Prop_Zaun_Crate_B_MAT": "0xd8b447012c6439f9",
+        "Maps/KitPieces/Howling_Abyss/Mayhem_Set003/Materials/Default/Howling_Abyss_Mayhem_Set003_AC_MAT": "0x6cbe57b9c203df22",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_OLD_bridge_side_elements_bow_beam86": "0x810d28ad7e79b932",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/LM_Bridgecutaway14": "0x03860ff78a0b9d06",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/Bridge_Shipside49": "0xf2fe384bf2c0d2e0",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert173833": "0x6ecc0ef9b0cfa0a3",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert173688": "0x82d7c7c6e940e0fe",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/LM_LaneTrim_Wood3": "0xa2013276273e4a7b",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Cliff_A22_inst": "0xd5f3d2796e8f8eb3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Cliff_B16_inst": "0x344f9800c05e31b3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Cliff_A22_inst_tint": "0xd5f3d2796e8f8eb3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Cliff_B16_inst_tint": "0x344f9800c05e31b3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert173613_inst": "0x5a7fa5028f9a283e",
+        "Maps/KitPieces/HA_Bilgewater/Materials/Bridge_Shipside49_inst": "0x61bad4b6a06df076",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_Bridgecutaway14_inst": "0x8caff4950bdaa143",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert173833_inst": "0xd59b81da916f16a4",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert173688_inst": "0x4e17e68d6bdbceab",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_OLD_bridge_side_elements_bow_beam86_inst": "0x36d04bd30b54e272",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert173614_inst": "0xb01639e2db1ccaae",
+        "Maps/KitPieces/HA_Bilgewater/Materials/ancienthouses2_inst": "0x01f1da032c543c90",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bw_ship_ribs40_inst": "0x23eecc9d312178f3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175057_inst": "0x695ba96a07585805",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_north_C1_inst": "0x79651829c00f06cc",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_north_A1_inst": "0xb426f0feb3d420f1",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_north_B1_inst": "0x3ed9bb96b374f322",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_north_D1_inst": "0xbb8fb5bae136103f",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_vertical_bayside_lambert173063_inst": "0x21bb9bf155b6342e",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175058_inst": "0x6344e44b5508415d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Cliff_C8_inst": "0x6edd866c30637593",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert175056": "0xffefb8f2735dd621",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert173614": "0x108cba15a6dc4643",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_N_Base_Shrine10": "0xb33551b2edeb86fc",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert173617": "0x6924d13ccd0dfe0e",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert175179": "0xa4712a78ff0827a4",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/wood_addons135": "0xf66e4fc7cf23feb6",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert175205": "0x05e0dc7d950dfc59",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_Decor_A": "0x68a6be30be5b62ca",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/bw_ship_ribs40": "0x0d72cdc1dcf26377",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/lambert175057": "0x824447b9ce9f0d1c",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/LM_BridgeCutout16": "0xf0184877644c2c23",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_south_D1_inst": "0x1d8025b77241e0a5",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_south_B1_inst": "0xebf41ed94e79763d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_south_A1_inst": "0xeb6d1f9c94d4e91d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_ground_base_south_C1_inst": "0x03191012f833fb5c",
+        "Maps/KitPieces/HA_Bilgewater/Materials/hing_temp_bk_lambert174751_inst": "0xf329b96aa64409b7",
+        "Maps/KitPieces/HA_Bilgewater/Materials/wood_addons135_inst": "0xfbba45416c87b28d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175179_inst": "0x94d7e862a494f729",
+        "Maps/KitPieces/HA_Bilgewater/Materials/house_tall_skinny_a7_inst": "0x57a50dcc0f6d8123",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175176_inst": "0x1068ab28632fb2f8",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175298_inst": "0xbdde5cf2e4f945f3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_struc_wood_trim_03_inst": "0xdcf882d87e96d8bf",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Perif_Statue_A42_inst": "0xfc35011df6d84666",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175294_inst": "0x642a808d844642f2",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175309_inst": "0xf337124ae742c712",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175297_inst": "0xc06d3bd5b3af4167",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_struc_wall_plaster_0115_inst": "0xee7c02dcda4b0f23",
+        "Maps/KitPieces/HA_Bilgewater/Materials/mod_house_tall_a37_inst": "0xa6f3029cd78431bd",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175304_inst": "0x275a701ea7e58afc",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175307_inst": "0x2779fcb3dae3216f",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175215_inst": "0xb0aba6ee87184c00",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_wood_mast_inst": "0x2564543ac7c83b86",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert2_inst": "0x28a03d6151014c37",
+        "Maps/KitPieces/HA_Bilgewater/Materials/prop_banner_a_b58_inst": "0xb5948b39315778d6",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_rope_lambert_inst": "0x3883c3a79a853d5a",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175172_inst": "0x6997f6aa5d0d8c1c",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bridge_with_fishys_lambert172937_inst": "0x132abb703813c6dc",
+        "Maps/KitPieces/HA_Bilgewater/Materials/mod_house_tall_b14_inst": "0x8b906178f5f55fc3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/beach8_inst": "0x4da78d607613977a",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175301_inst": "0x1e40d37144d92033",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175173_inst": "0x5ae9e4df0a473618",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175178_inst": "0x272b198dc7c364ae",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bridge_with_fishys_lambert172938_inst": "0xcc0191df9e3c02a3",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175311_inst": "0xabcb1f1bd5e01597",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bridge_with_fishys_lambert172939_inst": "0x262ed39f7b6ef8dd",
+        "Maps/KitPieces/HA_Bilgewater/Materials/block_and_tackle_flat4_inst": "0xbf3943f0c97495da",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bridge_with_fishys_lambert_alpha38_inst": "0x7c85fa2d6472edeb",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_OLD_bridge_side_elements_prop_sails18_inst": "0x6183491041276d0b",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Trash_031_inst": "0x8c91d612b6364c9f",
+        "Maps/KitPieces/HA_Bilgewater/Materials/pilings_lambert14_inst": "0xa73212e68bcc0694",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_N_Shop_Barrier_011_inst": "0xcc62cd2c48bbc47d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/props_coffin35_inst": "0xc5ef4a0561412703",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175202_inst": "0xc68d764eecfd56b1",
+        "Maps/KitPieces/HA_Bilgewater/Materials/LM_BaseGroundTrim_inst": "0xa6fa9850d2eaf68d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175159_inst": "0x5aa74057efc33d76",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_N_Base_Shrine10_inst": "0x08a954fb3634ef2b",
+        "Maps/KitPieces/HA_Bilgewater/Materials/hing_temp_lambert174705_inst": "0x0c5a1999173daca1",
+        "Maps/KitPieces/Bilgewater/Base/Materials/Default/BW_bush_a_MAT": "0xc59d5215b87f67a4",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175303_inst": "0x5c59021b935f3502",
+        "Maps/KitPieces/HA_Bilgewater/Materials/new_tex11_inst": "0xdf20524a7c32151b",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bw_bridge_mid_crest_rope_a_inst": "0x7aba7dae938e75ff",
+        "Maps/KitPieces/Howling_Abyss/Mayhem_Set003/Materials/Default/Howling_Abyss_Mayhem_Set003_Emissive_AA_MAT": "0xe662a19904f88b33",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert175169_inst": "0xad97c71c2f145a46",
+        "Maps/KitPieces/HA_Bilgewater/Materials/bathysphere_south_periph_old_props_barrels_texture28_inst": "0x058f4df42b9a092d",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_Tarps_021_inst": "0x30a0fbae0658ac69",
+        "Maps/KitPieces/HA_Bilgewater/Materials/S_Base_Harpoon13_inst": "0xeaf2b3907ab3b458",
+        "Maps/KitPieces/HA_Bilgewater/Materials/S_Base_Laser_Turret13_inst": "0x21032db298e4e218",
+        "Maps/KitPieces/HA_Bilgewater/Materials/lambert173875_inst": "0x1e87be79f17e523c",
+        "Maps/KitPieces/HA_Bilgewater/Materials/S_Base_Stern13_inst": "0x84ddc06c65969006",
+        "Maps/KitPieces/HA_Bilgewater/Materials/BW_OLD_bridge_side_elements_Wood_Posts19_inst": "0xe6b478a7121addc8"
+    },
+    "uniqueTexCount": 123,
+    "lightmaps": {
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/3.tex": "0x4d6ec5cd589a6c18",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/5.tex": "0x435157eeef055422",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/4.tex": "0x196d3ad7427a3f4a",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/10.tex": "0x9ad98e33319e2129",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/6.tex": "0x74c7d7e57bc713ed",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/9.tex": "0x5586b671acea73b6",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/8.tex": "0x92b6038eaef253a8",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/15.tex": "0x8db47f3a25100397",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/16.tex": "0x6f6074a8a9be6358",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/13.tex": "0xcd596e9831482f9a",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/11.tex": "0x197139a3320da8ad",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/0.tex": "0x63a37c4f668493a8",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/24.tex": "0x485a5e7e4b897c8d",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/1.tex": "0xdf6d1403272b8112",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/14.tex": "0x15140bef17db4390",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/19.tex": "0x3d867cc0280fc59b",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/2.tex": "0x7c4b271d12b4e760",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/25.tex": "0xdbb6880756bc9dff",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/18.tex": "0xc125cce6950e3fef",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/20.tex": "0xc4cac2d318d6028d",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/7.tex": "0x5fe9857ec1c0f738",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/22.tex": "0xc6dbe048f40a8c35",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/17.tex": "0x5947d2c0e9fae0a1",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/12.tex": "0xc6375b84913d8a57",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/23.tex": "0x0150621a4b0ccecb",
+        "ASSETS/Maps/Lightmaps/Maps/MapGeometry/Map12/Bilgewater/21.tex": "0x27b96081c3f53cd5"
+    },
+    "entities": {
+        "cannons": [
+            { "id": "bw_order_cannon", "team": "order", "position": [1849.07, -183.79, 812.19], "rotationY": 0 },
+            { "id": "bw_chaos_cannon", "team": "chaos", "position": [12065.29, -183.79, 10744.55], "rotationY": -2.704 }
+        ],
+        "lanterns": [
+            [2719.89, 189.4, 636.14], [3201.03, 170.72, 1091.88], [3684.82, 180.51, 1545.61], [4162.68, 158.34, 2017.49],
+            [4081.84, 101.05, 2967.39], [6597.7, 119.82, 5415.45], [7279.41, 117.45, 6065.36], [9813.66, 121.48, 8491.81],
+            [10756.3, 163.35, 8374.48], [11235.9, 140.69, 8862.66], [11713, 123.24, 9303.69], [12193.3, 192.57, 9763.08],
+            [12662.61, 185.61, 10120.94], [10017.3, 151.43, 12026.5], [9538.09, 151.44, 11560.7], [9062.56, 155.21, 11110.5],
+            [8587.71, 142.52, 10650.1], [8623.31, 116.43, 9735.89], [2901.83, 107.46, 4200.65], [1990.09, 174.45, 4260.04],
+            [1512.16, 185.6, 3800.09], [1049.2, 173.96, 3342.92], [556, 176.58, 2874.83]
+        ],
+        "powerFlower": { "id": "bw_power_flower", "position": [7063.58, -186.8, 5649.79] },
+        "healthRelics": [
+            { "id": "order_inner", "position": [4790.200, -188.500, 3934.300], "surfaceY": -175.68 },
+            { "id": "order_outer", "position": [5929.700, -194, 5190.900], "surfaceY": -177.77 },
+            { "id": "chaos_outer", "position": [7585.321, -193.800, 6798.563], "surfaceY": -175.50 },
+            { "id": "chaos_inner", "position": [8893.900, -187.700, 7889], "surfaceY": -176.89 }
+        ],
+        "turrets": [
+            {
+                "id": "bw_order_turret_outer",
+                "name": "Trụ Đại Bác Ngoài Đội Xanh (Bilgewater Order Outer)",
+                "team": "order",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin24/turret_skin24.skn",
+                "skl": "assets/characters/turret/skins/skin24/turret_skin24.skl",
+                "texture": "0x514ae5966a1b047e",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    4943,
+                    -159,
+                    4929
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin24/animations/idle.anm",
+                "anm_attack": "assets/characters/turret/skins/skin24/animations/bw_ap_orderturret_attack1.anm"
+            },
+            {
+                "id": "bw_order_turret_inhib",
+                "name": "Trụ Đại Bác Nhà Lính Đội Xanh",
+                "team": "order",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin24/turret_skin24.skn",
+                "skl": "assets/characters/turret/skins/skin24/turret_skin24.skl",
+                "texture": "0x514ae5966a1b047e",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    3809,
+                    -155,
+                    3829
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin24/animations/idle.anm",
+                "anm_attack": "assets/characters/turret/skins/skin24/animations/bw_ap_orderturret_attack1.anm"
+            },
+            {
+                "id": "bw_order_turret_nexus_1",
+                "name": "Trụ Đại Bác Nhà Chính Đội Xanh #1",
+                "team": "order",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin24/turret_skin24.skn",
+                "skl": "assets/characters/turret/skins/skin24/turret_skin24.skl",
+                "texture": "0x514ae5966a1b047e",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    2493,
+                    -182,
+                    2101
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin24/animations/idle.anm",
+                "anm_attack": "assets/characters/turret/skins/skin24/animations/bw_ap_orderturret_attack1.anm"
+            },
+            {
+                "id": "bw_order_turret_nexus_2",
+                "name": "Trụ Đại Bác Nhà Chính Đội Xanh #2",
+                "team": "order",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin24/turret_skin24.skn",
+                "skl": "assets/characters/turret/skins/skin24/turret_skin24.skl",
+                "texture": "0x514ae5966a1b047e",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    2051,
+                    -179,
+                    2560
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin24/animations/idle.anm",
+                "anm_attack": "assets/characters/turret/skins/skin24/animations/bw_ap_orderturret_attack1.anm"
+            },
+            {
+                "id": "bw_chaos_turret_outer",
+                "name": "Trụ Đại Bác Ngoài Đội Đỏ (Bilgewater Chaos Outer)",
+                "team": "chaos",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin26/turret_skin26.skn",
+                "skl": "assets/characters/turret/skins/skin26/turret_skin26.skl",
+                "texture": "0xdea6dc23fe36c03c",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    7883,
+                    -159,
+                    7767
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_idle1.anm",
+                "anm_attack": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_attack1.anm",
+                "anm_death": "assets/characters/turret/skins/skin26/animations/bw_chaosturret_explode1.anm"
+            },
+            {
+                "id": "bw_chaos_turret_inhib",
+                "name": "Trụ Đại Bác Nhà Lính Đội Đỏ",
+                "team": "chaos",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin26/turret_skin26.skn",
+                "skl": "assets/characters/turret/skins/skin26/turret_skin26.skl",
+                "texture": "0xdea6dc23fe36c03c",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    9017,
+                    -161,
+                    8871
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_idle1.anm",
+                "anm_attack": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_attack1.anm",
+                "anm_death": "assets/characters/turret/skins/skin26/animations/bw_chaosturret_explode1.anm"
+            },
+            {
+                "id": "bw_chaos_turret_nexus_1",
+                "name": "Trụ Đại Bác Nhà Chính Đội Đỏ #1",
+                "team": "chaos",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin26/turret_skin26.skn",
+                "skl": "assets/characters/turret/skins/skin26/turret_skin26.skl",
+                "texture": "0xdea6dc23fe36c03c",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    10353,
+                    -177,
+                    10574
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_idle1.anm",
+                "anm_attack": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_attack1.anm",
+                "anm_death": "assets/characters/turret/skins/skin26/animations/bw_chaosturret_explode1.anm"
+            },
+            {
+                "id": "bw_chaos_turret_nexus_2",
+                "name": "Trụ Đại Bác Nhà Chính Đội Đỏ #2",
+                "team": "chaos",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin26/turret_skin26.skn",
+                "skl": "assets/characters/turret/skins/skin26/turret_skin26.skl",
+                "texture": "0xdea6dc23fe36c03c",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    10785,
+                    -169,
+                    10117
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_idle1.anm",
+                "anm_attack": "assets/characters/turret/skins/skin26/animations/bw_ap_chaosturret_attack1.anm",
+                "anm_death": "assets/characters/turret/skins/skin26/animations/bw_chaosturret_explode1.anm"
+            },
+            {
+                "id": "bilgewater_order_turret_fountain",
+                "name": "Trụ Bệ Đá Cổ Đội Xanh (Order Fountain Obelisk)",
+                "team": "order",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin24/turret_skin24.skn",
+                "skl": "assets/characters/turret/skins/skin24/turret_skin24.skl",
+                "texture": "0x514ae5966a1b047e",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    720,
+                    -105,
+                    760
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "isFountain": true
+            },
+            {
+                "id": "bilgewater_chaos_turret_fountain",
+                "name": "Trụ Bệ Đá Cổ Đội Đỏ (Chaos Fountain Obelisk)",
+                "team": "chaos",
+                "category": "turrets",
+                "skn": "assets/characters/turret/skins/skin26/turret_skin26.skn",
+                "skl": "assets/characters/turret/skins/skin26/turret_skin26.skl",
+                "texture": "0xdea6dc23fe36c03c",
+                "submeshFilter": [
+                    "Base",
+                    "Cannon"
+                ],
+                "position": [
+                    12080,
+                    -105,
+                    12010
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "isFountain": true
+            }
+        ],
+        "structures": [
+            {
+                "id": "bw_order_nexus",
+                "name": "Nhà Chính Bilgewater Đội Xanh (Nexus_Skin26)",
+                "team": "order",
+                "category": "structures",
+                "skn": "assets/characters/nexus/skins/skin26/nexus_skin26.skn",
+                "skl": "assets/characters/nexus/skins/skin26/nexus_skin26.skl",
+                "texture": "0x29876f94a9b01780",
+                "submeshFilter": [
+                    "Nexus"
+                ],
+                "position": [
+                    1866,
+                    -239.14,
+                    1982
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/nexus/skins/skin26/animations/idle.anm",
+                "anm_death": "assets/characters/nexus/skins/skin26/animations/death.anm"
+            },
+            {
+                "id": "bw_order_inhibitor",
+                "name": "Nhà Lính Bilgewater Đội Xanh (Inhibitor_Skin24)",
+                "team": "order",
+                "category": "structures",
+                "skn": "assets/characters/inhibitor/skins/skin24/inhibitor_skin24.skn",
+                "skl": "assets/characters/inhibitor/skins/skin24/inhibitor_skin24.skl",
+                "texture": "0xccb3734382ab2881",
+                "submeshFilter": [
+                    "Inhib"
+                ],
+                "position": [
+                    3119,
+                    -167,
+                    3176
+                ],
+                "rotationY": 0.785,
+                "scale": 1,
+                "anm_idle": "assets/characters/inhibitor/skins/skin24/animations/idle.anm",
+                "anm_death": "assets/characters/inhibitor/skins/skin24/animations/death.anm"
+            },
+            {
+                "id": "bw_chaos_nexus",
+                "name": "Nhà Chính Bilgewater Đội Đỏ (Nexus_Skin40)",
+                "team": "chaos",
+                "category": "structures",
+                "skn": "assets/characters/nexus/skins/skin40/nexus_skin40.skn",
+                "skl": "assets/characters/nexus/skins/skin40/nexus_skin40.skl",
+                "texture": "0x64b4f64cd3cc7986",
+                "submeshFilter": [
+                    "Nexus"
+                ],
+                "position": [
+                    10935,
+                    -221.8,
+                    10725
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/nexus/skins/skin40/animations/idle.anm",
+                "anm_death": "assets/characters/nexus/skins/skin40/animations/death.anm"
+            },
+            {
+                "id": "bw_chaos_inhibitor",
+                "name": "Nhà Lính Bilgewater Đội Đỏ (Inhibitor_Skin36)",
+                "team": "chaos",
+                "category": "structures",
+                "skn": "assets/characters/inhibitor/skins/skin36/inhibitor_skin36.skn",
+                "skl": "assets/characters/inhibitor/skins/skin36/inhibitor_skin36.skl",
+                "texture": "0x3747c2d34aa09c62",
+                "submeshFilter": [
+                    "Inhibitor"
+                ],
+                "position": [
+                    9690,
+                    -166,
+                    9520
+                ],
+                "rotationY": -2.356,
+                "scale": 1,
+                "anm_idle": "assets/characters/inhibitor/skins/skin36/animations/idle1.anm",
+                "anm_death": "assets/characters/inhibitor/skins/skin36/animations/death.anm"
+            }
+        ],
+        "shopProps": [
+            {
+                "id": "bw_order_shop_shell",
+                "team": "order",
+                "skn": "assets/characters/ha_ap_shpsouth/skins/skin01/ha_ap_shpsouth_skin01.skn",
+                "skl": "assets/characters/ha_ap_shpsouth/skins/skin01/ha_ap_shpsouth_skin01.skl",
+                "texture": "assets/characters/ha_ap_shpsouth/skins/skin01/ha_ap_shpsouth_skin01_tx_cm.tex",
+                "emissiveIntensity": 0.15,
+                "anm_idle": "assets/characters/ha_ap_shpsouth/skins/skin01/animations/bw_ap_ordershop_opened.anm",
+                "animateRoot": true,
+                "position": [
+                    605,
+                    -264,
+                    1766
+                ],
+                "rotationY": 2.41
+            },
+            {
+                "id": "bw_chaos_shop_shell",
+                "team": "chaos",
+                "skn": "assets/characters/ha_ap_shpnorth/skins/skin01/ha_ap_shpnorth_skin01.skn",
+                "skl": "assets/characters/ha_ap_shpnorth/skins/skin01/ha_ap_shpnorth_skin01.skl",
+                "texture": "assets/characters/ha_ap_shpnorth/skins/skin01/ha_ap_shpnorth_skin01_tx_cm.tex",
+                "anm_idle": "assets/characters/ha_ap_shpnorth/skins/skin01/animations/bw_ap_chaosshop_idle1.anm",
+                "animateRoot": true,
+                "position": [
+                    11129,
+                    -152,
+                    11829
+                ],
+                "rotationY": 2.342
+            }
+        ],
+        "shopkeepers": [
+            {
+                "id": "shopkeeper_bw_bubbs",
+                "name": "Thương Nhân Bubbs (BW_AP_Bubbs)",
+                "role": "Thương Nhân Cầu Đồ Tể Đội Xanh",
+                "team": "order",
+                "category": "shopkeepers",
+                "interactive": true,
+                "skn": "assets/characters/bw_ap_bubbs/skins/base/bw_ap_bubbs.skn",
+                "skl": "assets/characters/bw_ap_bubbs/skins/base/bw_ap_bubbs.skl",
+                "texture": "0x7b7a1ad80e9a9bb2",
+                "emissiveIntensity": 0.12,
+                "submeshFilter": [],
+                "position": [
+                    687,
+                    -226,
+                    1696
+                ],
+                "rotationY": 2.41,
+                "scale": 1.25,
+                "anm_idle": "assets/characters/bw_ap_bubbs/skins/base/animations/bw_ap_bubbs_idle1.anm",
+                "animateRoot": true,
+                "hideRing": true
+            },
+            {
+                "id": "shopkeeper_bw_finn",
+                "name": "Thương Nhân Finn (BW_AP_Finn)",
+                "role": "Thương Nhân Cầu Đồ Tể Đội Đỏ",
+                "team": "chaos",
+                "category": "shopkeepers",
+                "interactive": true,
+                "skn": "assets/characters/bw_ap_finn/skins/base/bw_ap_finn.skn",
+                "skl": "assets/characters/bw_ap_finn/skins/base/bw_ap_finn.skl",
+                "texture": "0x2158ed73fbaa2322",
+                "submeshFilter": [],
+                "position": [
+                    11129,
+                    -152,
+                    11829
+                ],
+                "rotationY": 2.342,
+                "scale": 1.5,
+                "anm_idle": "assets/characters/bw_ap_finn/skins/base/animations/bw_ap_finn_idle1.anm",
+                "animateRoot": true,
+                "hideRing": true
+            }
+        ],
+        "minions": [
+            {
+                "id": "order_melee_1",
+                "name": "Lính Cận Chiến Đội Xanh #1",
+                "team": "order",
+                "type": "melee",
+                "skn": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skn",
+                "skl": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x55c69ab99087ffdb",
+                "texture": "0x68053f085123f70b",
+                "position": [
+                    6220,
+                    -188,
+                    6240
+                ],
+                "rotationY": 0.785,
+                "scale": 0.7
+            },
+            {
+                "id": "order_melee_2",
+                "name": "Lính Cận Chiến Đội Xanh #2",
+                "team": "order",
+                "type": "melee",
+                "skn": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skn",
+                "skl": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x55c69ab99087ffdb",
+                "texture": "0x68053f085123f70b",
+                "position": [
+                    6290,
+                    -188,
+                    6170
+                ],
+                "rotationY": 0.785,
+                "scale": 0.7
+            },
+            {
+                "id": "order_melee_3",
+                "name": "Lính Cận Chiến Đội Xanh #3",
+                "team": "order",
+                "type": "melee",
+                "skn": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skn",
+                "skl": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x55c69ab99087ffdb",
+                "texture": "0x68053f085123f70b",
+                "position": [
+                    6360,
+                    -188,
+                    6100
+                ],
+                "rotationY": 0.785,
+                "scale": 0.7
+            },
+            {
+                "id": "order_caster_1",
+                "name": "Lính Đánh Xa Đội Xanh #1",
+                "team": "order",
+                "type": "caster",
+                "skn": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skn",
+                "skl": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skl",
+                "anm_idle": "0xfa0bf462a64e323e",
+                "anm_run": "0x20550b99206279cd",
+                "anm_attack": "0x1540c760c16248be",
+                "texture": "0xc211c46c570165fe",
+                "position": [
+                    6060,
+                    -188,
+                    6080
+                ],
+                "rotationY": 0.785,
+                "scale": 0.76
+            },
+            {
+                "id": "order_caster_2",
+                "name": "Lính Đánh Xa Đội Xanh #2",
+                "team": "order",
+                "type": "caster",
+                "skn": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skn",
+                "skl": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skl",
+                "anm_idle": "0xfa0bf462a64e323e",
+                "anm_run": "0x20550b99206279cd",
+                "anm_attack": "0x1540c760c16248be",
+                "texture": "0xc211c46c570165fe",
+                "position": [
+                    6130,
+                    -188,
+                    6010
+                ],
+                "rotationY": 0.785,
+                "scale": 0.76
+            },
+            {
+                "id": "order_caster_3",
+                "name": "Lính Đánh Xa Đội Xanh #3",
+                "team": "order",
+                "type": "caster",
+                "skn": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skn",
+                "skl": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skl",
+                "anm_idle": "0xfa0bf462a64e323e",
+                "anm_run": "0x20550b99206279cd",
+                "anm_attack": "0x1540c760c16248be",
+                "texture": "0xc211c46c570165fe",
+                "position": [
+                    6200,
+                    -188,
+                    5940
+                ],
+                "rotationY": 0.785,
+                "scale": 0.76
+            },
+            {
+                "id": "chaos_melee_1",
+                "name": "Lính Cận Chiến Đội Đỏ #1",
+                "team": "chaos",
+                "type": "melee",
+                "skn": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skn",
+                "skl": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x6972cfa9b1dea807",
+                "texture": "0xfbc908a769897a89",
+                "position": [
+                    6460,
+                    -188,
+                    6480
+                ],
+                "rotationY": -2.356,
+                "scale": 0.74
+            },
+            {
+                "id": "chaos_melee_2",
+                "name": "Lính Cận Chiến Đội Đỏ #2",
+                "team": "chaos",
+                "type": "melee",
+                "skn": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skn",
+                "skl": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x6972cfa9b1dea807",
+                "texture": "0xfbc908a769897a89",
+                "position": [
+                    6530,
+                    -188,
+                    6410
+                ],
+                "rotationY": -2.356,
+                "scale": 0.74
+            },
+            {
+                "id": "chaos_melee_3",
+                "name": "Lính Cận Chiến Đội Đỏ #3",
+                "team": "chaos",
+                "type": "melee",
+                "skn": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skn",
+                "skl": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skl",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x6972cfa9b1dea807",
+                "texture": "0xfbc908a769897a89",
+                "position": [
+                    6600,
+                    -188,
+                    6340
+                ],
+                "rotationY": -2.356,
+                "scale": 0.74
+            },
+            {
+                "id": "chaos_caster_1",
+                "name": "Lính Đánh Xa Đội Đỏ #1",
+                "team": "chaos",
+                "type": "caster",
+                "skn": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skn",
+                "skl": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skl",
+                "anm_idle": "0x518f32fd96f0c831",
+                "anm_run": "0x99d4ae89b2f6c202",
+                "anm_attack": "0xe19e999285605eda",
+                "texture": "0x03e654f0e14b425b",
+                "position": [
+                    6620,
+                    -188,
+                    6640
+                ],
+                "rotationY": -2.356,
+                "scale": 0.87
+            },
+            {
+                "id": "chaos_caster_2",
+                "name": "Lính Đánh Xa Đội Đỏ #2",
+                "team": "chaos",
+                "type": "caster",
+                "skn": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skn",
+                "skl": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skl",
+                "anm_idle": "0x518f32fd96f0c831",
+                "anm_run": "0x99d4ae89b2f6c202",
+                "anm_attack": "0xe19e999285605eda",
+                "texture": "0x03e654f0e14b425b",
+                "position": [
+                    6690,
+                    -188,
+                    6570
+                ],
+                "rotationY": -2.356,
+                "scale": 0.87
+            },
+            {
+                "id": "chaos_caster_3",
+                "name": "Lính Đánh Xa Đội Đỏ #3",
+                "team": "chaos",
+                "type": "caster",
+                "skn": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skn",
+                "skl": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skl",
+                "anm_idle": "0x518f32fd96f0c831",
+                "anm_run": "0x99d4ae89b2f6c202",
+                "anm_attack": "0xe19e999285605eda",
+                "texture": "0x03e654f0e14b425b",
+                "position": [
+                    6760,
+                    -188,
+                    6500
+                ],
+                "rotationY": -2.356,
+                "scale": 0.87
+            }
+        ],
+        "poros": [
+            {
+                "id": "bw_poro_1",
+                "name": "Chuột Cảng Hải Tặc #1",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    6116,
+                    -189,
+                    5343
+                ],
+                "scale": 0.28
+            },
+            {
+                "id": "bw_poro_2",
+                "name": "Chuột Cảng Hải Tặc #2",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    7466,
+                    -184,
+                    6643
+                ],
+                "scale": 0.28
+            },
+            {
+                "id": "bw_poro_3",
+                "name": "Chuột Cảng Hải Tặc #3",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    5420,
+                    -188,
+                    5210
+                ],
+                "scale": 0.28
+            },
+            {
+                "id": "bw_poro_4",
+                "name": "Chuột Cảng Hải Tặc #4",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    7150,
+                    -188,
+                    7020
+                ],
+                "scale": 0.28
+            },
+            {
+                "id": "bw_poro_5",
+                "name": "Chuột Cảng Hải Tặc #5",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    4490.8,
+                    -188,
+                    3897.5
+                ],
+                "scale": 0.28
+            },
+            {
+                "id": "bw_poro_6",
+                "name": "Chuột Cảng Hải Tặc #6",
+                "skn": "assets/characters/ha_ap_poro/skins/skin11/ha_ap_poro_skin11.skn",
+                "skl": "assets/characters/ha_ap_poro/skins/base/ha_ap_poro.skl",
+                "anm_idle": "0x56fe47665d832d57",
+                "anm_run": "0x1c36e0228017a813",
+                "texture": "0x0b6db00f9d16ee93",
+                "position": [
+                    8420,
+                    -188,
+                    8190
+                ],
+                "scale": 0.28
+            }
+        ]
+    }
+}

@@ -1,0 +1,98 @@
+{
+    "generatedAt": "2026-11-30T16:16:34+01:00",
+    "source": "Map12.wad.client",
+    "types": {
+        "order": {
+            "melee": {
+                "team": "order",
+                "type": "melee",
+                "skn": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skn",
+                "skl": "assets/characters/ha_orderminionmelee/skins/base/order_minion_melee.skl",
+                "texture": "0x68053f085123f70b",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x55c69ab99087ffdb",
+                "anm_death": "0x4c641de9a3081b9c"
+            },
+            "caster": {
+                "team": "order",
+                "type": "caster",
+                "skn": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skn",
+                "skl": "assets/characters/ha_orderminionranged/skins/base/order_minion_caster.skl",
+                "texture": "0xc211c46c570165fe",
+                "anm_idle": "0xfa0bf462a64e323e",
+                "anm_run": "0x20550b99206279cd",
+                "anm_attack": "0x1540c760c16248be",
+                "anm_death": "0xaa4b77d339502646"
+            },
+            "siege": {
+                "team": "order",
+                "type": "siege",
+                "skn": "assets/characters/ha_orderminionsiege/skins/base/order_minion_siege.skn",
+                "skl": "assets/characters/ha_orderminionsiege/skins/base/order_minion_siege.skl",
+                "texture": "0xdcec702021bfc715",
+                "anm_idle": "0xa17c750fddccb9d9",
+                "anm_run": "0x8c4f1ae8b9b69d20",
+                "anm_attack": "0x2e1220af01d81b86",
+                "anm_death": "0x87a329e761810172"
+            },
+            "super": {
+                "team": "order",
+                "type": "super",
+                "skn": "assets/characters/ha_orderminionsuper/skins/base/blue_minion_superminion.skn",
+                "skl": "assets/characters/ha_orderminionsuper/skins/base/blue_minion_superminion.skl",
+                "texture": "0x66148591df1fe8d8",
+                "anm_idle": "0x5dfec408cd565e9c",
+                "anm_run": "0x5f9599703325d6fb",
+                "anm_attack": "0xf1528bfbd03c8c9b",
+                "anm_death": "0xb1a833f12b52c3d9"
+            }
+        },
+        "chaos": {
+            "melee": {
+                "team": "chaos",
+                "type": "melee",
+                "skn": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skn",
+                "skl": "assets/characters/ha_chaosminionmelee/skins/base/chaos_minion_melee.skl",
+                "texture": "0xfbc908a769897a89",
+                "anm_idle": "0xf5a12f2c1262cbe7",
+                "anm_run": "0xfa323de31679bd27",
+                "anm_attack": "0x6972cfa9b1dea807",
+                "anm_death": "0x4c641de9a3081b9c"
+            },
+            "caster": {
+                "team": "chaos",
+                "type": "caster",
+                "skn": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skn",
+                "skl": "assets/characters/ha_chaosminionranged/skins/base/chaos_minion_caster.skl",
+                "texture": "0x03e654f0e14b425b",
+                "anm_idle": "0x518f32fd96f0c831",
+                "anm_run": "0x99d4ae89b2f6c202",
+                "anm_attack": "0xe19e999285605eda",
+                "anm_death": "0x1c1a74f6656390e6"
+            },
+            "siege": {
+                "team": "chaos",
+                "type": "siege",
+                "skn": "assets/characters/ha_chaosminionsiege/skins/base/chaos_minion_siege.skn",
+                "skl": "assets/characters/ha_chaosminionsiege/skins/base/chaos_minion_siege.skl",
+                "texture": "0x519f8337dc2b84f7",
+                "anm_idle": "0xec880df31400e40c",
+                "anm_run": "0xf8a04184fa05e3af",
+                "anm_attack": "0x6ff2150bac8efb05",
+                "anm_death": "0x457e563d9e570be9"
+            },
+            "super": {
+                "team": "chaos",
+                "type": "super",
+                "skn": "assets/characters/ha_chaosminionsuper/skins/base/red_minion_superminion.skn",
+                "skl": "assets/characters/ha_chaosminionsuper/skins/base/red_minion_superminion.skl",
+                "texture": "0xbf1e957e2ed0affd",
+                "anm_idle": "0x5dfec408cd565e9c",
+                "anm_run": "0xd6b604a4e53a2401",
+                "anm_attack": "0xcdfdbad921086961",
+                "anm_death": "0x789ecfa9dabac019"
+            }
+        }
+    }
+}
