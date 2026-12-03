@@ -3,21 +3,21 @@
  * rút lui khi máu thấp, tránh trụ, đẩy trụ, mua đồ ở bệ đá, lên cấp & nâng kỹ năng, hồi sinh.
  * Tướng có mô hình 3D và kỹ năng riêng: Yasuo, Soraka, LeBlanc.
  */
-import { createYasuo } from '../champions/Yasuo.js?v=20261203-bush-roadmap-wave7';
-import { createSoraka } from '../champions/Soraka.js?v=20261203-bush-roadmap-wave7';
-import { createLeblanc } from '../champions/Leblanc.js?v=20261203-bush-roadmap-wave7';
-import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-roadmap-wave7';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
+import { createYasuo } from '../champions/Yasuo.js?v=20261203-bush-objectives';
+import { createSoraka } from '../champions/Soraka.js?v=20261203-bush-objectives';
+import { createLeblanc } from '../champions/Leblanc.js?v=20261203-bush-objectives';
+import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-objectives';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
 import { Nav } from './Nav.js?v=20261202-rival';
-import { BotSocial } from './BotSocial.js?v=20261203-bush-roadmap-wave7';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
-import { LeeSinBot } from './LeeSinBot.js?v=20261203-bush-roadmap-wave7';
-import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-roadmap-wave7';
-import { RivalSiege } from './RivalSiege.js?v=20261203-bush-roadmap-wave7';
-import { YasuoRival } from './YasuoRival.js?v=20261203-bush-roadmap-wave7';
+import { BotSocial } from './BotSocial.js?v=20261203-bush-objectives';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
+import { LeeSinBot } from './LeeSinBot.js?v=20261203-bush-objectives';
+import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-objectives';
+import { RivalSiege } from './RivalSiege.js?v=20261203-bush-objectives';
+import { YasuoRival } from './YasuoRival.js?v=20261203-bush-objectives';
 import { draftYasuoAugment } from './YasuoAugments.js?v=20261203-bush-roadmap';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
-import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives';
 
 /* Độ khó (react = thời gian phản xạ (giây) giữa 2 lần ra quyết định) */
 export const DIFFICULTY = {
@@ -227,6 +227,24 @@ export const Bots = {
         return this.champsOf(enemy).concat(mins);
     },
 
+    laneView(b) {
+        if (b.laneView?.at === Game.time) return b.laneView;
+        const friendly = [], hostile = [];
+        for (const unit of Lane.list) {
+            if (!unit.alive) continue;
+            if (unit.team === b.team) friendly.push(unit);
+            else if ((unit.x - b.x) ** 2 + (unit.y - b.y) ** 2 < 2200 ** 2 && this.W.visibleTo(unit, b.team)) hostile.push(unit);
+        }
+        return b.laneView = { at: Game.time, friendly, hostile };
+    },
+
+    bodySnapshot(b) {
+        if (b.bodySnapshot?.at === Game.time) return b.bodySnapshot.items;
+        const items = Nav.bodies();
+        b.bodySnapshot = { at: Game.time, items };
+        return items;
+    },
+
     noteSpellCast(state, key, cooldown) {
         if (!this.W || !this.list.length) return;
         const source = state === Game.st ? this.W.playerUnit : state;
@@ -243,9 +261,11 @@ export const Bots = {
     },
 
     noteRivalObjective(target, event) {
-        const bot = this.list.find(candidate => candidate.rival && candidate.champ.id === 'Yasuo' && candidate.alive &&
-            candidate.team !== target.team && dist(candidate, target) < 1050);
-        if (bot) this.rivalSay(bot, event);
+        for (const bot of this.list) {
+            if (!bot.rival || !bot.alive || bot.team === target.team || dist(bot, target) >= 1400) continue;
+            RivalSiege.afterStructure(bot);
+            if (event && bot.champ.id === 'Yasuo' && dist(bot, target) < 1050) this.rivalSay(bot, event);
+        }
     },
 
     /* ---------- Sát thương lên bot ---------- */
@@ -1204,7 +1224,7 @@ export const Bots = {
         const K = b.kit, W = this.W;
         if (Game.time - (b.flowerHealAt ?? -Infinity) >= FLOWER_DEFENSE_WINDOW ||
             b.hp + Game.shieldTotal(b) < b.maxHp * .39 || K.busy()) return false;
-        const minions = window.Lane.list.filter(m => m.alive && m.team !== b.team && W.visibleTo(m, b.team));
+        const minions = this.laneView(b).hostile;
         const defense = this.towerDefense(b, foes, minions, 3000, 1600);
         if (!defense?.wave.length) return false;
         const { tower, wave } = defense;
@@ -1398,9 +1418,12 @@ export const Bots = {
         const hostileTurrets = W.structures.filter(s => s.alive && s.team === enemyTeam && s.kind === 'turret');
         const siege = hostileTurrets.find(s => dist(s, b) < (s.isFountain ? MINION_CFG.fountainRange : MINION_CFG.turretRange) + b.r &&
             (s.tgt === b || s.isFountain || (b.rival && !this.towerCover(b, s) && !RivalSiege.canFinish(b, s))));
+        const { friendly: myMins, hostile: foeMins } = this.laneView(b);
+        if (special && b.siegePush?.until > t && b.evade?.until > t) return;
+        const postFight = special && RivalSiege.press(this, b, visibleFoes, foeMins);
+        if (postFight) return RivalSiege.apply(b, postFight);
         if (b.shopReset && this.advanceShopReset(b, visibleFoes)) return;
         if (special?.underPoke(b, foes) && this.recover(b, visibleFoes, siege, true)) return;
-        const foeMins = L.list.filter(m => m.alive && m.team === enemyTeam && dist(m, b) < 2200 && W.visibleTo(m, b.team));
         const freeToFight = special && !siege && !K.locked() && (!b.recovery || hpPct >= .58);
         if (freeToFight && (special.afterLastBreath(this, b, foes) || this.yasuoFollowKnockup(b, foes, allies, foeMins, special) ||
             special.execute(this, b, foes) || (K.qStacks >= 2 && special.beyblade(this, b, foes, [...foeMins, ...foes])))) return;
@@ -1433,7 +1456,6 @@ export const Bots = {
         if (special && !foes.some(e => dist(e, b) < 800) && special.cannon(this, b)) return;
         if (b.baitUntil > t && special?.advanceBait(this, b, foes)) return;
         if (BotSocial.emote(b, !W.underEnemyTurret(b.pos, b.team) && !foes.some(e => dist(e, b) < 950))) return;
-        const myMins = L.list.filter(m => m.alive && m.team === b.team);
         const localMins = foeMins.filter(m => dist(m, b) < 1300);
         const eTurret = hostileTurrets.filter(s => !s.isFountain && L.targetable(s)).sort((a, c) => dist(a, b) - dist(c, b))[0];
         const tRange = MINION_CFG.turretRange + b.r;
@@ -1814,7 +1836,7 @@ export const Bots = {
             const alive = tg.alive && (tg.kind ? window.Lane.targetable(tg) : this.W.visibleTo(tg, b.team));
             const siegePlan = b.siegePlan?.target === tg && b.siegePlan.until >= t ? b.siegePlan : null;
             const cover = tg.kind !== 'turret' || b.onlineId || this.towerCover(b, tg) ||
-                (siegePlan && tg.tgt !== b && RivalSiege.coverTime(tg, b.team) >= .35) || RivalSiege.canFinish(b, tg);
+                (siegePlan && tg.tgt !== b && (siegePlan.coverApproved || RivalSiege.coverTime(tg, b.team) >= .35)) || RivalSiege.canFinish(b, tg);
             if (!alive || !cover) b.target = null;
             else {
                 const reach = b.s.range + (tg.r || 60) + 25;
@@ -1864,7 +1886,7 @@ export const Bots = {
         const step = Math.min(length, b.s.ms * dt * slow * (1 + haste));
         if (step <= 0) return false;
         const direction = Math.atan2(point.y - b.y, point.x - b.x);
-        const bodies = Nav.bodies().filter(body => body.u !== b && dist(body, b) < 195);
+        const bodies = this.bodySnapshot(b).filter(body => body.u !== b && body.u.alive !== false && (body.x - b.x) ** 2 + (body.y - b.y) ** 2 < 195 ** 2);
         const champions = bodies.filter(body => !body.u.isMinion);
         const structures = this.W.structures;
         const healing = this.isHealingOrder(b);

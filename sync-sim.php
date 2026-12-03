@@ -135,23 +135,81 @@ foreach (['Yasuo', 'Soraka', 'Leblanc', 'LeeSin'] as $cid) {
     copyFileClean("$ddCache/champ_{$cid}_{$ver}_vi_VN.json", "$dataDir/ddragon/champ_{$cid}.json");
 }
 
-// 5. Copy mã nguồn JS mô phỏng
-$jsFiles = [
+// 5. Tự động quét & copy toàn bộ mã nguồn JS mô phỏng (tự bắt các module mới như RivalDefense, SiegeForecast...)
+$stubbedModules = [
+    'engine/three.js',
+    'engine/parsers/SknParser.js',
+    'engine/parsers/SklParser.js',
+    'engine/parsers/AnmParser.js',
+    'engine/Map3DEngine.js',
+    'engine/AbilityRange.js',
+    'engine/AugmentVfx.js',
+    'engine/AugmentPresence.js',
+    'engine/StructureEffects.js',
+    'engine/HealthRelics.js',
+    'engine/MasteryEmote.js',
+    'engine/PracticeTargets.js',
+    'engine/PracticeRankFeedback.js',
+    'engine/CannonEffects.js',
+    'engine/EnergyGlow.js',
+    'engine/ChampAudio.js',
+    'champions/SorakaFx.js',
+    'champions/LeblancFx.js',
+    'champions/LeeSinFx.js',
+];
+$stubbedSet = array_flip($stubbedModules);
+
+$coreUiFiles = [
     'core/util.js', 'core/data.js', 'core/modes.js', 'core/augment-effects.js', 'core/mayhem.js',
     'core/yasuo.js', 'core/soraka.js', 'core/leblanc.js', 'core/leesin.js', 'core/stats.js', 'core/state.js',
     'ui/shop.js', 'ui/augments.js', 'ui/scoreboard.js',
-    'engine/World.js', 'engine/OnlineMatch.js', 'engine/Bots.js', 'engine/Minions.js', 'engine/Nav.js',
-    'engine/Bilgewater.js', 'engine/Frostgates.js', 'engine/TerrainHeight.js', 'engine/HideOnBush.js',
-    'engine/BotSocial.js', 'engine/LeeSinBot.js', 'engine/LeeSinInsec.js', 'engine/RivalSiege.js', 'engine/RivalCombat.js',
-    'engine/YasuoRival.js', 'engine/YasuoAugments.js', 'engine/YasuoCombos.js', 'engine/RenderPool.js',
-    'champions/Yasuo.js', 'champions/Soraka.js', 'champions/Leblanc.js', 'champions/LeeSin.js',
 ];
+
+$esmModules = [];
+foreach (['engine', 'champions'] as $sub) {
+    $files = glob("$root/assets/js/$sub/*.js") ?: [];
+    sort($files);
+    foreach ($files as $abs) {
+        $rel = "$sub/" . basename($abs);
+        if (isset($stubbedSet[$rel])) continue;
+        $esmModules[] = $rel;
+    }
+}
+
+$jsFiles = array_merge($coreUiFiles, $esmModules);
 foreach ($jsFiles as $rel) {
     copyFileClean("$root/assets/js/$rel", "$jsDir/$rel");
+}
+file_put_contents("$dataDir/sim-modules.json", json_encode($esmModules, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+// 6. Tự động kiểm tra toàn bộ đồ thị import ES Module để chắc chắn không thiếu bất kỳ module nào trên Render
+$copiedSet = array_flip($esmModules);
+$missingImports = [];
+foreach ($esmModules as $rel) {
+    $src = file_get_contents("$jsDir/$rel");
+    if (preg_match_all('/^\s*import\s+.*?\s+from\s+[\'"]([^\'"]+)[\'"]/m', $src, $matches)) {
+        foreach ($matches[1] as $spec) {
+            $clean = explode('?', $spec)[0];
+            $parts = explode('/', dirname($rel));
+            foreach (explode('/', $clean) as $seg) {
+                if ($seg === '' || $seg === '.') continue;
+                if ($seg === '..') array_pop($parts);
+                else $parts[] = $seg;
+            }
+            $resolved = implode('/', $parts);
+            if (!isset($copiedSet[$resolved]) && !isset($stubbedSet[$resolved])) {
+                $missingImports[] = "$rel -> $resolved";
+            }
+        }
+    }
+}
+if ($missingImports) {
+    fwrite(STDERR, "ERROR: Missing imported modules in sim bundle:\n - " . implode("\n - ", $missingImports) . "\n");
+    exit(1);
 }
 
 // Tính tổng dung lượng thư mục sim/
 $totalBytes = 0;
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($simDir));
 foreach ($it as $file) if ($file->isFile()) $totalBytes += $file->getSize();
-echo "Synced relay-server/sim/ OK (version=$ver, total=" . round($totalBytes / 1024 / 1024, 2) . " MB).\n";
+echo "Synced relay-server/sim/ OK (version=$ver, esmModules=" . count($esmModules) . ", total=" . round($totalBytes / 1024 / 1024, 2) . " MB, 0 missing imports).\n";

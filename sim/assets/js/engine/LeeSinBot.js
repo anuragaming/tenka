@@ -1,8 +1,8 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
-import { RivalSiege } from './RivalSiege.js?v=20261203-bush-roadmap-wave7';
-import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-roadmap-wave7';
+import { MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
+import { RivalSiege } from './RivalSiege.js?v=20261203-bush-objectives';
+import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-objectives';
 
 const coverRadius = 510;
 
@@ -133,6 +133,9 @@ export const LeeSinBot = {
         const towers = bot.rival ? W.structures.filter(s => s.alive && s.kind === 'turret' && s.team === enemyTeam) : [];
         const siegeThreat = towers.find(s =>
             (s.tgt === bot || s.isFountain) && dist(s, bot) < (s.isFountain ? MINION_CFG.fountainRange : MINION_CFG.turretRange) + bot.r);
+        if (bot.rival && bot.siegePush?.until > now && bot.evade?.until > now) return;
+        const postFight = bot.rival && RivalSiege.press(brain, bot, visibleFoes, minions);
+        if (postFight) return RivalSiege.apply(bot, postFight);
         if (bot.shopReset && brain.advanceShopReset(bot, visibleFoes)) return;
         if (bot.rival && HideOnBush.underPoke(bot, foes)) {
             brain.recover(bot, visibleFoes, siegeThreat, true);

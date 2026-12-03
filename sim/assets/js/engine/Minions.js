@@ -601,7 +601,7 @@ export const Lane = {
             for (const unit of [this.W.playerUnit, ...(window.Bots?.list || [])]) {
                 if (unit && !unit.onlineGone && unit.team !== s.team) this.rewardGold(unit, unit === killer ? 150 : 50, s);
             }
-            if (Score.obj[mine ? 'r' : 'b'].tower === 1) window.Bots?.noteRivalObjective?.(s, 'tower');
+            window.Bots?.noteRivalObjective?.(s, Score.obj[mine ? 'r' : 'b'].tower === 1 ? 'tower' : null);
         } else if (s.kind === 'inhib') {
             s.respawnAt = Game.time + MINION_CFG.inhibRespawn;
             HUD.announce(mine ? 'NHÀ LÍNH CỦA BẠN ĐÃ BỊ PHÁ HỦY' : 'ĐỘI BẠN ĐÃ PHÁ HỦY NHÀ LÍNH');

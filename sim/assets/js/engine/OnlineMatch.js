@@ -1,4 +1,4 @@
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-objectives';
 import { takeMissile, releaseMissile, faceMissile } from './RenderPool.js?v=20261203-bush-mastery';
 import { GROUND_Y } from './Map3DEngine.js?v=20261202-frame-stability';
 import { SorakaFx } from '../champions/SorakaFx.js?v=20261203-soraka-presentation';

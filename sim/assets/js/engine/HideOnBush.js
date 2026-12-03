@@ -1,10 +1,10 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
-import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-roadmap-wave7';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
+import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-objectives';
 import { SUMMONER_RANGE } from './AbilityRange.js?v=20261203-bush-mastery';
-import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-roadmap-wave7';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
-import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
+import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-objectives';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives';
 
 const PAD = 52;
 const YASUO_RESPONSE = { react: .04, acc: .99, aggr: .88, retreat: .20, dive: .36 };

@@ -58,6 +58,14 @@ function createNodeDataProvider(simDir) {
             textCache.set(relPath, src);
             return src;
         },
+        readScriptSync(relPath) {
+            if (textCache.has(relPath)) return textCache.get(relPath);
+            const full = path.join(simDir, 'assets', 'js', relPath);
+            if (!fs.existsSync(full)) return null;
+            const src = fs.readFileSync(full, 'utf8');
+            textCache.set(relPath, src);
+            return src;
+        },
     };
 }
 
@@ -96,30 +104,39 @@ class DedicatedMatch {
     }
 
     async _preloadAllScripts() {
-        const enginePaths = [
-            'engine/TerrainHeight.js',
-            'engine/Nav.js',
-            'engine/RenderPool.js',
-            'engine/Minions.js',
-            'engine/Bilgewater.js',
-            'engine/Frostgates.js',
-            'engine/YasuoCombos.js',
-            'engine/HideOnBush.js',
-            'engine/BotSocial.js',
-            'engine/YasuoRival.js',
-            'engine/YasuoAugments.js',
-            'engine/RivalSiege.js',
-            'engine/RivalCombat.js',
-            'engine/LeeSinInsec.js',
-            'engine/LeeSinBot.js',
-            'champions/Yasuo.js',
-            'champions/Soraka.js',
-            'champions/Leblanc.js',
-            'champions/LeeSin.js',
-            'engine/Bots.js',
-            'engine/OnlineMatch.js',
-            'engine/World.js',
-        ];
+        let enginePaths = null;
+        try {
+            const listed = await this.dataProvider.readJson('sim-modules.json');
+            if (Array.isArray(listed) && listed.length) enginePaths = listed;
+        } catch {}
+        if (!enginePaths) {
+            enginePaths = [
+                'engine/TerrainHeight.js',
+                'engine/Nav.js',
+                'engine/RenderPool.js',
+                'engine/Minions.js',
+                'engine/Bilgewater.js',
+                'engine/Frostgates.js',
+                'engine/YasuoCombos.js',
+                'engine/HideOnBush.js',
+                'engine/BotSocial.js',
+                'engine/YasuoRival.js',
+                'engine/YasuoAugments.js',
+                'engine/RivalSiege.js',
+                'engine/RivalCombat.js',
+                'engine/RivalDefense.js',
+                'engine/SiegeForecast.js',
+                'engine/LeeSinInsec.js',
+                'engine/LeeSinBot.js',
+                'champions/Yasuo.js',
+                'champions/Soraka.js',
+                'champions/Leblanc.js',
+                'champions/LeeSin.js',
+                'engine/Bots.js',
+                'engine/OnlineMatch.js',
+                'engine/World.js',
+            ];
+        }
         const sources = new Map();
         await Promise.all([...CORE_SCRIPTS, ...enginePaths].map(async rel => {
             sources.set(rel, await this.dataProvider.readScript(rel));
@@ -201,7 +218,11 @@ class DedicatedMatch {
             if (norm === 'champions/LeblancFx.js') return { LeblancFx: stubs.LeblancFx, loadLeblancFx: stubs.loadLeblancFx, leblancMissileTexture: stubs.leblancMissileTexture, leblancMissileTrail: stubs.leblancMissileTrail };
             if (norm === 'champions/LeeSinFx.js') return { LeeSinFx: stubs.LeeSinFx, leeOrbTexture: stubs.leeOrbTexture, leeSonicTexture: stubs.leeSonicTexture, leeTrailTexture: stubs.leeTrailTexture };
 
-            const raw = sources.get(norm);
+            let raw = sources.get(norm);
+            if (!raw && typeof this.dataProvider.readScriptSync === 'function') {
+                raw = this.dataProvider.readScriptSync(norm);
+                if (raw) sources.set(norm, raw);
+            }
             if (!raw) throw new Error(`[DedicatedMatch] Không tìm thấy module: ${norm}`);
             const exportsObj = {};
             modCache.set(norm, exportsObj);

@@ -1,7 +1,7 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
-import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-objectives';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-objectives';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-objectives';
 
 const PAD = 52;
 const physical = (b, target, raw, bonusPen = 0) =>
