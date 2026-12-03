@@ -380,7 +380,8 @@ class SorakaKit {
         this.poseUntil = Game.time + Math.min(this.cur.getClip().duration, key === 'R' ? .95 : .72);
         this.sound(key + 'Cast', origin);
         if (key === 'Q') this.castStar(target, rank, reach);
-        else if (key === 'E') this.schedule(spell.cast, () => this.castZone(target, rank, angle));
+        else if (key === 'E') this.schedule(spell.cast, () => this.castZone(target, rank, angle),
+            { point: target, radius: spell.radius, control: true, edge: .5 });
         else if (key === 'W') this.schedule(spell.cast, () => {
             if (!ally.alive) return;
             this.sampleCue(castClips.W, spell.cast);
@@ -406,7 +407,10 @@ class SorakaKit {
         return true;
     }
 
-    schedule(delay, execute) { this.pending.push({ at: Game.time + delay, execute }); }
+    schedule(delay, execute, impact) {
+        const at = Game.time + delay;
+        this.pending.push({ at, execute, impact: impact ? { ...impact, at } : null });
+    }
 
     spellDamage(key, rank, targets) {
         const impact = { onHit: false, spell: key };
@@ -455,7 +459,7 @@ class SorakaKit {
                     this.showFx('qRenew', this.a.unit);
                 });
             }
-        });
+        }, { point, radius: spell.radius, edge: .5 });
     }
 
     renew(state, rank) {

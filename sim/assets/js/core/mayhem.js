@@ -557,7 +557,7 @@ const Mayhem = {
     onAbilityResolved(st, key) { this.dispatch(st, 'abilityResolved', key); },
     onSpellCast(st, key, cd) {
         this.dispatch(st, 'spellCast', key, cd);
-        window.Bots?.noteSpellCast(st, key, cd);
+        window.Bots?.noteSpellCast?.(st, key, cd);
     },
     onHurt(st, damage, src) { this.dispatch(st, 'hurt', damage, src); },
     onTakedown(st, victim) {
@@ -751,7 +751,7 @@ const Mayhem = {
             unit.airUntil = time + duration;
             unit.airPeak = peak;
         }
-        if (!unit.isChamp || duration < .12) return;
+        if (!unit.isChamp || duration < .075) return;
         for (const bot of window.Bots?.list || []) {
             if (bot.rival && bot.champ.id === 'Yasuo' && bot.alive && bot.team !== unit.team && bot.ranks.R &&
                 bot.kit?.a.cdLeft('R') <= 0 && dist(bot, unit) <= YasuoRules.R.range + unit.r) {

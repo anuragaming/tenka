@@ -1,7 +1,7 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-tactics';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-combos4';
-import { YasuoRival } from './YasuoRival.js?v=20261203-bush-roadmap';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
+import { YasuoRival } from './YasuoRival.js?v=20261203-bush-roadmap-wave7';
 
 const PAD = 52;
 const rangeOf = tower => tower.isFountain ? MINION_CFG.fountainRange : MINION_CFG.turretRange;
@@ -29,6 +29,29 @@ function routeTouches(tower, from, to, radius) {
     return inRange(tower, { x: from.x + dx * k, y: from.y + dy * k }, radius);
 }
 
+function yasuoWave(brain, b, blockers, safe, pushing) {
+    const kit = b.kit, E = YasuoRules.E;
+    const aim = b.ranks.Q && kit.a.cdLeft('Q') <= 0 && HideOnBush.qLine(b, blockers, kit.qStacks >= 2,
+        minion => minion.type === 'caster' ? 1.65 : minion.type === 'siege' || minion.type === 'super' ? 1.4 : 1);
+    if (aim?.hits >= (pushing ? 1 : 2)) return { mode: 'siege-clear', aim: aim.aim };
+    if (!pushing || !b.ranks.E || kit.a.cdLeft('E') > 0 || Mayhem.isRooted(b)) return null;
+    let pick = null, best = 45;
+    for (const minion of blockers) {
+        const length = dist(minion, b);
+        if (length < 1 || length > E.range + minion.r || kit.eMarks.get(minion)?.until > Game.time) continue;
+        const unscaled = YasuoRules.eDamage(b.ranks.E, b.s, kit.activeEStacks());
+        const damage = unscaled * 100 / (100 + Math.max(0, Stats.mrAfterPen(minion.mr || 0, b.s, minion)));
+        if (minion.hp > damage) continue;
+        const landing = Nav.dashEnd(b.pos, { x: b.x + (minion.x - b.x) * E.dash / length,
+            y: b.y + (minion.y - b.y) * E.dash / length }, E.dash);
+        if (!safe(landing) || !brain.safeHealStep(b, b.pos, landing)) continue;
+        const progress = (brain.laneProj(landing) - brain.laneProj(b)) * brain.sign(b);
+        const score = progress + ((minion.type === 'siege' || minion.type === 'super') ? 85 : 0);
+        if (score > best) { best = score; pick = minion; }
+    }
+    return pick ? { mode: 'siege-clear', skill: 'E', aimUnit: pick } : null;
+}
+
 function strikePoint(brain, b, objective, towers, cover, finish) {
     const reach = b.s.range + objective.r + 25;
     if (dist(b, objective) <= reach &&
@@ -54,11 +77,24 @@ function strikePoint(brain, b, objective, towers, cover, finish) {
 }
 
 function finishable(b, turret, foes) {
-    if (turret.kind !== 'turret' || turret.isFountain || b.hp < b.maxHp * .55 ||
+    if (turret.kind !== 'turret' || turret.isFountain || b.hp < b.maxHp * .45 ||
         foes.some(e => dist(e, b) < 1050 || dist(e, turret) < 850)) return false;
     const resists = turret.armor + (turret.bulwark || []).reduce((sum, plate) => sum + (plate.end > Game.time ? plate.resists : 0), 0);
     const hit = b.s.ad * 100 / (100 + resists);
-    return turret.hp <= hit * .95 && dist(b, turret) <= b.s.range + turret.r + 105;
+    const reach = b.s.range + turret.r + 25;
+    const gap = Math.max(0, dist(b, turret) - reach);
+    const attacks = Math.ceil(turret.hp / Math.max(1, hit * .95));
+    if (gap > (attacks === 1 ? 160 : 105) || attacks > (b.pressUntil > Game.time ? 3 : 1)) return false;
+    const nextAttack = Math.max(0, b.lastAttack + 1 / b.s.as - Game.time);
+    const time = Math.max(nextAttack, gap / b.s.ms) + (attacks - 1 + .28) / b.s.as;
+    const interval = 1 / (turret.as || .83);
+    const pending = Lane.projectiles.filter(shot => shot.travelOrigin === turret && shot.target === b).length;
+    const shots = Math.max(1, Math.ceil(Math.max(0, time - coverTime(turret, b.team)) / interval)) + pending;
+    const startHeat = turret.tgt === b ? turret.heat || 0 : 0;
+    let danger = 0;
+    for (let i = 0; i < shots; i++) danger += (turret.ad || 185) * (1 + Math.min(1.2, (startHeat + i) * .4));
+    const reduced = danger * 100 / (100 + Math.max(0, b.s.armor || 0));
+    return b.hp + Game.shieldTotal(b) - reduced > b.maxHp * .27;
 }
 
 export const RivalSiege = {
@@ -119,9 +155,10 @@ export const RivalSiege = {
         const blockers = enemyWave.filter(m => dist(b, m) < 1175 && (safe(m) || dist(b, m) <= 490) &&
             (laneProgress(m) > laneProgress(b) - (pushing ? 205 : 410) || front && dist(front, m) < 380));
         if (blockers.length && hp >= minimumHealth) {
-            const aim = K.id === 'Yasuo' && b.ranks.Q && K.a.cdLeft('Q') <= 0
-                ? HideOnBush.qLine(b, blockers, K.qStacks >= 2) : null;
-            if (aim?.hits >= (pushing ? 1 : 2)) return { mode: 'siege-clear', aim: aim.aim };
+            if (K.id === 'Yasuo') {
+                const clear = yasuoWave(brain, b, blockers, safe, pushing);
+                if (clear) return clear;
+            }
             if (K.id === 'LeeSin') {
                 const clear = leeWave(brain, b, blockers, safe, laneProgress);
                 if (clear) return clear;
@@ -173,7 +210,10 @@ export const RivalSiege = {
         if (plan.aim) {
             b.aimPt = plan.aim;
             b.kit.cast('Q');
-        } else if (plan.skill) b.kit.cast(plan.skill, plan.aimUnit || b);
+        } else if (plan.skill) {
+            b.aimPt = plan.aimUnit || b;
+            b.kit.cast(plan.skill, b.aimPt);
+        }
         return true;
     },
 };

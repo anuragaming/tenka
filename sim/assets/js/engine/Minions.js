@@ -601,10 +601,12 @@ export const Lane = {
             for (const unit of [this.W.playerUnit, ...(window.Bots?.list || [])]) {
                 if (unit && !unit.onlineGone && unit.team !== s.team) this.rewardGold(unit, unit === killer ? 150 : 50, s);
             }
+            if (Score.obj[mine ? 'r' : 'b'].tower === 1) window.Bots?.noteRivalObjective?.(s, 'tower');
         } else if (s.kind === 'inhib') {
             s.respawnAt = Game.time + MINION_CFG.inhibRespawn;
             HUD.announce(mine ? 'NHÀ LÍNH CỦA BẠN ĐÃ BỊ PHÁ HỦY' : 'ĐỘI BẠN ĐÃ PHÁ HỦY NHÀ LÍNH');
             Chat.sys(mine ? 'Đối phương sẽ có Lính Siêu Cấp cho đến khi Nhà Lính hồi sinh.' : 'Đội bạn sẽ có Lính Siêu Cấp cho đến khi Nhà Lính địch hồi sinh.');
+            window.Bots?.noteRivalObjective?.(s, 'inhibitor');
         } else if (s.kind === 'nexus') {
             this.over = true;
             Main.endMatch(!mine, duration);

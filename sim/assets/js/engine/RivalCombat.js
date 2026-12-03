@@ -9,6 +9,7 @@ const LOCKDOWN = {
 };
 
 const MOBILITY = { LeeSin: ['Q', 'W'], Leblanc: ['W', 'R'], Yasuo: ['E'] };
+const OBSERVED_KEYS = new Set(['Q', 'W', 'E', 'R', 'D', 'F']);
 const ROLE_TAGS = ['Marksman', 'Mage', 'Assassin', 'Support', 'Fighter', 'Tank'];
 const ROLE_PRESSURE = { Marksman: 35, Mage: 22, Assassin: 26, Support: 12, Fighter: 0, Tank: -42 };
 
@@ -27,11 +28,37 @@ export function incomingPressure(attack, steps, window) {
 }
 
 export const RivalCombat = {
+    augments(b) {
+        const existing = b.rivalAugmentTraits;
+        if (existing && existing.cards.length === b.augments.length && existing.cards.every((card, index) => card === b.augments[index])) return existing;
+        const traits = { cards: [...b.augments], mobility: 0, defense: 0, onHit: 0, finishers: [] };
+        for (const card of b.augments) {
+            const effect = Mayhem.effect(card.key);
+            if (!effect) continue;
+            if (effect.mobility) traits.mobility++;
+            if (effect.hurt || effect.healthChanged) traits.defense++;
+            if (effect.attackHit || effect.attackProc) traits.onHit++;
+            if (effect.extraTrueDamage) traits.finishers.push({ card, predict: effect.extraTrueDamage });
+        }
+        return b.rivalAugmentTraits = traits;
+    },
+
+    damageBonus(b, target, damage) {
+        if (damage <= 0 || !b.augments.length) return 0;
+        const { finishers } = this.augments(b);
+        if (!finishers.length) return 0;
+        const total = finishers.reduce((sum, { card, predict }) => sum + Math.max(0, predict(b, card, target, damage, b.s) || 0), 0);
+        return total * Mayhem.damageScale(b, target, true);
+    },
+
     recordCast(brain, unit, key, cooldown) {
-        if (!unit?.isChamp || !['Q', 'W', 'E', 'R', 'D', 'F'].includes(key)) return;
+        if (!unit?.isChamp || !OBSERVED_KEYS.has(key)) return;
         const now = Game.time;
         const spell = unit.champ?.id;
-        const resolution = LOCKDOWN[spell]?.[key];
+        const kit = unit.isPlayer ? brain.W.kit : unit.kit;
+        const qualifies = spell === 'Yasuo' && key === 'Q' ? kit?.qStacks >= 2 || kit?.dash?.eq?.q3
+            : spell === 'Leblanc' && key === 'R' ? kit?.lastSpell === 'E' : true;
+        const resolution = qualifies && LOCKDOWN[spell]?.[key];
         for (const observer of brain.list) {
             if (!observer.rival || observer.champ.id !== 'Yasuo' || !observer.alive || observer.team === unit.team ||
                 dist(observer, unit) > OBSERVE_RANGE || !brain.W.visibleTo(unit, observer.team) || !Mayhem.sameRealm(observer, unit)) continue;

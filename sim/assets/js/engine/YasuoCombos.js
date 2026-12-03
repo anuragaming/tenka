@@ -15,12 +15,13 @@ function eligible(brain, b, unit) {
 
 function ultimateTarget(brain, b, unit) {
     return eligible(brain, b, unit) && unit.airUntil > Game.time &&
-        !brain.W.underEnemyTurret(unit, b.team) && dist(b, unit) <= YasuoRules.R.range + unit.r;
+        !Mayhem.isImmuneCC?.(unit) && !brain.W.underEnemyTurret(unit, b.team) && dist(b, unit) <= YasuoRules.R.range + unit.r;
 }
 
-function logCombo(b, name) {
+function logCombo(brain, b, name) {
     b.comboStats ||= { airblade: 0, beyblade: 0, keyblade: 0 };
     b.comboStats[name]++;
+    if (name !== 'beyblade') brain.rivalSay?.(b, 'combo');
 }
 
 function stop(b, result = false) {
@@ -56,7 +57,7 @@ function castR(brain, b, target, method, expectedDash) {
     kit.cast('R');
     const cast = kit.a.cdLeft('R') > 0;
     if (cast && canTransfer && kit.lastEqContact !== previous && kit.lastEqContact?.hits.includes(target) && kit.qStacks > 0) {
-        logCombo(b, method);
+        logCombo(brain, b, method);
         b.mode = method;
     }
     if (cast && target.alive) {
@@ -79,6 +80,18 @@ function followBeyblade(brain, b, targets) {
 
 export const YasuoCombos = {
     lastBreath(brain, b, target) {
+        const kit = b.kit, now = Game.time;
+        const windup = YasuoRules.attackWindup / b.s.as;
+        const enoughTime = target.airUntil - now > Math.max(.35, windup + .17);
+        if (enoughTime && b.hp > b.maxHp * .70 && ultimateTarget(brain, b, target) && !kit.locked() &&
+            brain.champsOf(b.team).some(ally => ally !== b && ally.hp > ally.maxHp * .4 && dist(ally, target) < 450) &&
+            now >= b.lastAttack + 1 / b.s.as && dist(b, target) <= b.s.range + target.r + 10) {
+            kit.autoAttack(target);
+            if (kit.windup?.basic && kit.windup.target === target) {
+                b.yasuoCombo = { stage: 'attack-r', target, attack: kit.windup };
+                return true;
+            }
+        }
         return castR(brain, b, target, null, null);
     },
 
@@ -178,7 +191,7 @@ export const YasuoCombos = {
             const hit = kit.lastEqContact !== prior && kit.lastEqContact?.q3
                 ? targets.filter(unit => kit.lastEqContact.hits.includes(unit)) : [];
             if (hit.length >= combo.minimum) {
-                logCombo(b, 'beyblade');
+                logCombo(brain, b, 'beyblade');
                 b.mode = 'beyblade';
                 return followBeyblade(brain, b, hit);
             }

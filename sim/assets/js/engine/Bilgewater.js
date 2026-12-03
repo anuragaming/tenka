@@ -375,6 +375,7 @@ export class Bilgewater {
             bot.cannonFlight = null;
             if (bot.dead) continue;
             bot.pos = flight.to;
+            bot.nextThink = Game.time;
             bot.kit.lastPos = { ...bot.pos };
             const level = (bot.level - 1) / 17;
             bot.cannonShield = { amount: 75 + 275 * level + .05 * bot.maxHp, end: Game.time + 5 };

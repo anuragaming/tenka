@@ -1,4 +1,4 @@
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-combos4';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
 
 const SHOP_RESET_JOKES = ['Shop xa quá, nhờ trụ đưa về.', 'Mua được đồ rồi. Phí vận chuyển hơi đau.', 'Đi bộ về lâu quá, mình đi đường tắt.'];
 
@@ -34,7 +34,8 @@ export const BotSocial = {
         if (pending !== -1 && !force) return;
         if (!force && Math.random() > profile.chance) return;
         if (pending !== -1) this.pending.splice(pending, 1);
-        const delay = force && bot.rival ? .65 + Math.random() * .6 : 1.3 + Math.random() * 1.8;
+        const delay = event === 'reply' || event === 'gg' ? 1.2 + Math.random() * 1.3
+            : force && bot.rival ? .65 + Math.random() * .6 : 1.3 + Math.random() * 1.8;
         this.pending.push({ bot, event, urgent: force && bot.rival, time: Game.time + delay, expires: Game.time + delay + 5 });
     },
 
@@ -74,8 +75,10 @@ export const BotSocial = {
         const now = Game.time;
         this.pending = this.pending.filter(entry => entry.expires > now);
         if (now < this.nextChat) return;
-        const urgent = this.pending.findIndex(entry => entry.urgent && entry.time <= now);
-        const index = urgent >= 0 ? urgent : this.pending.findIndex(entry => entry.time <= now);
+        const canSpeak = entry => entry.time <= now && (entry.bot.dead || now - (entry.bot.championHitAt ?? -Infinity) > .95 ||
+            ['playerKill', 'double', 'triple', 'quadra', 'penta'].includes(entry.event));
+        const urgent = this.pending.findIndex(entry => entry.urgent && canSpeak(entry));
+        const index = urgent >= 0 ? urgent : this.pending.findIndex(canSpeak);
         if (index < 0) return;
         const [{ bot, event }] = this.pending.splice(index, 1);
         const profile = this.personality(bot);

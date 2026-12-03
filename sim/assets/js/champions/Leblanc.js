@@ -808,7 +808,7 @@ class LeblancKit {
         this.showFx(mimic ? 'rwTrail' : 'wTrail', end, 0, travel + .2, { origin, angle });
         this.play('spell2', { once: true, restart: true, speed: Math.max(1, .63 / travel), blend: .04 });
         this.st.dest = null;
-        this.dash = { from: origin, to: end, start: Game.time, duration: travel, rank, mimic, angle };
+        this.dash = { from: origin, to: end, start: Game.time, duration: travel, rank, mimic, angle, impactRadius: spec.radius };
     }
 
     finishDistortion(dash) {
@@ -858,6 +858,7 @@ class LeblancKit {
             const proj = this.W.spawnProjectile({
                 x: start.x, y: start.y, vx, vy, range: spec.range - 26, speed: spec.missileSpeed,
                 team: this.a.team, size: 32, color: mimic ? '#e868ff' : '#8ef6ff', h, blockable: true, noMesh: true,
+                source: this.a.unit, spell: mimic ? 'R' : 'E', control: true, stopsOnMinion: true,
                 onEnd: () => missileFx?.stop(),
                 onHit: target => {
                     if (!target?.alive || target.kind || !Mayhem.sameRealm(this.a.unit, target)) return;

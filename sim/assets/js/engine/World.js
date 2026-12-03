@@ -9,14 +9,14 @@
 import * as THREE from './three.js';
 // Nạp các module của chế độ FPS cao cùng phiên bản, kể cả khi trình duyệt còn cache cũ.
 import { Map3DEngine, GROUND_Y } from './Map3DEngine.js?v=20261202-frame-stability';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-tactics';
-import { Bots } from './Bots.js?v=20261203-bush-combos4';
-import { OnlineMatch } from './OnlineMatch.js?v=20261203-bush-combos4';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
+import { Bots } from './Bots.js?v=20261203-bush-roadmap-wave7';
+import { OnlineMatch } from './OnlineMatch.js?v=20261203-bush-roadmap-wave7';
 import { AugmentVfx } from './AugmentVfx.js?v=20261203-active-augments';
 import { AugmentPresence } from './AugmentPresence.js?v=20261203-active-augments';
 import { Nav } from './Nav.js?v=20261202-rival';
 import { Frostgates } from './Frostgates.js?v=20261202';
-import { Bilgewater } from './Bilgewater.js?v=20261203-bush-wave-defense';
+import { Bilgewater } from './Bilgewater.js?v=20261203-bush-roadmap-wave7';
 import { AbilityRange, SUMMONER_RANGE } from './AbilityRange.js?v=20261203-bush-mastery';
 import { ChampAudio } from './ChampAudio.js?v=20261203-bush-mastery';
 import { StructureEffects } from './StructureEffects.js?v=20261202-structure-sync';
@@ -24,10 +24,10 @@ import { HealthRelics } from './HealthRelics.js?v=20261203-bush-tactics';
 import { MasteryEmote } from './MasteryEmote.js?v=20261203-rival-duel';
 import { PracticeTargets } from './PracticeTargets.js?v=20261203-dummy-displacement';
 import { RenderPool, takeMissile, releaseMissile, faceMissile } from './RenderPool.js?v=20261203-bush-mastery';
-import { createYasuo, WALLS } from '../champions/Yasuo.js?v=20261203-bush-combos4';
-import { createSoraka } from '../champions/Soraka.js?v=20261203-soraka-presentation';
-import { createLeblanc } from '../champions/Leblanc.js?v=20261203-leblanc-vfx3';
-import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-mastery';
+import { createYasuo, WALLS } from '../champions/Yasuo.js?v=20261203-bush-roadmap-wave7';
+import { createSoraka } from '../champions/Soraka.js?v=20261203-bush-roadmap-wave7';
+import { createLeblanc } from '../champions/Leblanc.js?v=20261203-bush-roadmap-wave7';
+import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-roadmap-wave7';
 
 /* Tướng có bộ kỹ năng + mô hình 3D đầy đủ */
 const KITS = { Yasuo: createYasuo, Soraka: createSoraka, Leblanc: createLeblanc, LeeSin: createLeeSin };
@@ -1318,6 +1318,7 @@ const World = {
             case 'SummonerSnowball': case 'SummonerMark':
                 this.spawnProjectile({
                     x: p.x, y: p.y, vx: Math.cos(ang), vy: Math.sin(ang), range: SUMMONER_RANGE[sum.id], speed: 1600, color: '#e6f5ff', size: 20,
+                    source: this.playerUnit, spell: 'F', gapCloser: true,
                     onHit: d => {
                         this.damage(d, 10 + 5 * L, 'true');
                         this.gameSound('snowballHit', d, 'order');

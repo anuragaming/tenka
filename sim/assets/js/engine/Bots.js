@@ -3,20 +3,21 @@
  * rút lui khi máu thấp, tránh trụ, đẩy trụ, mua đồ ở bệ đá, lên cấp & nâng kỹ năng, hồi sinh.
  * Tướng có mô hình 3D và kỹ năng riêng: Yasuo, Soraka, LeBlanc.
  */
-import { createYasuo } from '../champions/Yasuo.js?v=20261203-bush-combos4';
-import { createSoraka } from '../champions/Soraka.js?v=20261203-soraka-presentation';
-import { createLeblanc } from '../champions/Leblanc.js?v=20261203-leblanc-vfx3';
-import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-mastery';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-tactics';
+import { createYasuo } from '../champions/Yasuo.js?v=20261203-bush-roadmap-wave7';
+import { createSoraka } from '../champions/Soraka.js?v=20261203-bush-roadmap-wave7';
+import { createLeblanc } from '../champions/Leblanc.js?v=20261203-bush-roadmap-wave7';
+import { createLeeSin } from '../champions/LeeSin.js?v=20261203-bush-roadmap-wave7';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
 import { Nav } from './Nav.js?v=20261202-rival';
-import { BotSocial } from './BotSocial.js?v=20261203-bush-combos4';
-import { HideOnBush } from './HideOnBush.js?v=20261203-bush-combos4';
-import { LeeSinBot } from './LeeSinBot.js?v=20261203-bush-combos4';
-import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-combos4';
-import { RivalSiege } from './RivalSiege.js?v=20261203-bush-combos4';
-import { YasuoRival } from './YasuoRival.js?v=20261203-bush-roadmap';
+import { BotSocial } from './BotSocial.js?v=20261203-bush-roadmap-wave7';
+import { HideOnBush } from './HideOnBush.js?v=20261203-bush-roadmap-wave7';
+import { LeeSinBot } from './LeeSinBot.js?v=20261203-bush-roadmap-wave7';
+import { LeeSinInsec } from './LeeSinInsec.js?v=20261203-bush-roadmap-wave7';
+import { RivalSiege } from './RivalSiege.js?v=20261203-bush-roadmap-wave7';
+import { YasuoRival } from './YasuoRival.js?v=20261203-bush-roadmap-wave7';
 import { draftYasuoAugment } from './YasuoAugments.js?v=20261203-bush-roadmap';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave2';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
 
 /* Độ khó (react = thời gian phản xạ (giây) giữa 2 lần ra quyết định) */
 export const DIFFICULTY = {
@@ -64,6 +65,7 @@ class Bot {
         this.hits = [];            // [{src, t}] – để tính hạ gục / hỗ trợ
         this.nextThink = Game.time + this.slot * .045; this.mode = 'lane';
         this.motion = new WeakMap();
+        if (this.rival) this.rivalStats = { dodged: 0, blocked: 0 };
         this.emoteReady = this.slot === 0 ? Game.time + 1.8 : 0;
         this.shopLeft = false;
         this.sums = ['SummonerFlash', 'SummonerSnowball'];
@@ -229,6 +231,21 @@ export const Bots = {
         if (!this.W || !this.list.length) return;
         const source = state === Game.st ? this.W.playerUnit : state;
         RivalCombat.recordCast(this, source, key, cooldown);
+    },
+
+    noteWindWallHit(bot) {
+        if (!bot.rivalStats) return;
+        bot.rivalStats.blocked++;
+        if (bot.rivalWallThreat?.dangerous && bot.rivalWallThreat.until > Game.time) {
+            bot.rivalWallThreat = null;
+            this.rivalSay(bot, 'wall');
+        }
+    },
+
+    noteRivalObjective(target, event) {
+        const bot = this.list.find(candidate => candidate.rival && candidate.champ.id === 'Yasuo' && candidate.alive &&
+            candidate.team !== target.team && dist(candidate, target) < 1050);
+        if (bot) this.rivalSay(bot, event);
     },
 
     /* ---------- Sát thương lên bot ---------- */
@@ -455,7 +472,7 @@ export const Bots = {
         for (let i = 0; i < 8; i++) {
             const purchase = this.nextPurchase(b, items, gold);
             if (!purchase) break;
-            gold -= purchase.cost;
+            gold += (purchase.sale || 0) - purchase.cost;
             items = [...purchase.remaining, purchase.id];
             completed ||= Data.items[purchase.id].gold.total >= 1100;
         }
@@ -467,16 +484,22 @@ export const Bots = {
         let build = (b.rival && (champion === 'Yasuo' ? HideOnBush.build : champion === 'LeeSin' ? LeeSinBot.build : null)) ||
             BUILD[champion] || [];
         if (b.rival && champion === 'Yasuo') {
-            const boots = items.find(item => ['3006', '3111', '3047'].includes(item)) || YasuoRival.boots(this, b);
-            const penetration = items.find(item => ['3033', '3036'].includes(item)) || YasuoRival.armorItem(this, b);
-            build = build.map(item => item === '3006' ? boots : item === '6333' && penetration ? penetration : item);
+            build = YasuoRival.build(this, b, items);
         }
         const available = id => {
             const item = Data.items[id];
             return Shop.valid(item, b.champ.id) && !item.rewardOnly && b.level >= (item.minLevel || 0);
         };
         const target = build.find(id => !items.includes(id) && available(id));
-        return target ? this.quotePurchase(target, items, gold, available) : null;
+        if (!target) return null;
+        if (b.rival && champion === 'Yasuo' && items.length === 6 && items.includes('3184') &&
+            b.level >= 14 && Data.items[target].gold.total >= 2200) {
+            const sale = Data.items['3184']?.gold?.sell || 0;
+            const remaining = items.filter(id => id !== '3184');
+            const upgrade = this.quotePurchase(target, remaining, gold + sale, available);
+            if (sale > 0 && upgrade?.id === target) return { ...upgrade, sale };
+        }
+        return this.quotePurchase(target, items, gold, available);
     },
 
     quotePurchase(id, items, gold, available) {
@@ -549,7 +572,12 @@ export const Bots = {
             Mode.regenerateResource(b, b.s, dt, regenMul);
             if (atF && t - (b.lastShop || 0) > 1) { b.lastShop = t; this.shop(b); }
             if (b.onlineId || b.hp < b.s.hp * .85) for (const r of RELICS) {
-                if (b.onlineId || (dist(b, r) < 140 && this.canUseRelic(b, r))) Game.takeHealthRelic(b, r);
+                if (b.onlineId || (dist(b, r) < 140 && this.canUseRelic(b, r))) {
+                    const before = r.readyAt;
+                    Game.takeHealthRelic(b, r);
+                    if (b.rival && r.readyAt > before && this.champsOf(b.team === 'order' ? 'chaos' : 'order')
+                        .some(foe => dist(foe, r) < 520 && this.W.visibleTo(foe, b.team))) this.rivalSay(b, 'relic');
+                }
             }
             const airborne = b.airUntil > t;
             const stasis = (b.stasisUntil || 0) > t;
@@ -575,7 +603,8 @@ export const Bots = {
                 b.kit.update(dt);
             }
             const combo = !hardCC && b.yasuoCombo && HideOnBush.finishCombo(this, b);
-            if (!hardCC && !combo && !b.onlineId && t >= b.nextThink) {
+            const linked = !hardCC && !combo && !b.yasuoCombo && b.rival && b.kit?.id === 'Yasuo' && this.linkYasuoAttack(b, t);
+            if (!hardCC && !combo && !linked && !b.onlineId && t >= b.nextThink) {
                 b.nextThink = t + b.D.react * (0.8 + Math.random() * .4);
                 this.think(b);
             }
@@ -591,7 +620,7 @@ export const Bots = {
                     Object.assign(b.pos, next);
                     walking = true;
                 }
-            } else if (!hardCC && !combo && !b.yasuoCombo) {
+            } else if (!hardCC && !combo && !linked && !b.yasuoCombo) {
                 walking = this.act(b, dt);
             }
             Mayhem.clampToRealm(b, b.pos);
@@ -599,6 +628,23 @@ export const Bots = {
         }
     },
     lateUpdate() { for (const b of this.list) if (b.kit) b.kit.lateUpdate(); },
+
+    linkYasuoAttack(b, time) {
+        const kit = b.kit, contact = kit.lastBasicContact;
+        if (contact?.at !== time || contact.target !== b.target || !b.target.isChamp || !b.target.alive ||
+            !b.ranks.Q || kit.qStacks >= 2 || kit.a.cdLeft('Q') > 0 || kit.locked() || !HideOnBush.isCommitted(b, b.target) ||
+            this.W.underEnemyTurret(b, b.team) || !this.W.visibleTo(b.target, b.team) || !Mayhem.sameRealm(b, b.target)) return false;
+        const target = b.target;
+        if (dist(b, target) > YasuoRules.Q.range - 25 || (target.airUntil > time + .4 && b.ranks.R && kit.a.cdLeft('R') <= 0)) return false;
+        const enemies = this.champsOf(target.team).filter(unit => dist(unit, b) < 700 && this.W.visibleTo(unit, b.team));
+        if (enemies.some(unit => unit !== target && unit.airUntil <= time) || target.hp > target.maxHp * .40) return false;
+        const line = HideOnBush.qLine(b, [target], false);
+        if (!line?.hits) return false;
+        b.aimPt = line.aim;
+        b.mode = 'yasuo-attack-q';
+        kit.cast('Q');
+        return kit.a.cdLeft('Q') > 0;
+    },
 
     respawn(b) {
         b.dead = false; b.hp = b.s.hp; b.mp = 0; b.pos = { ...b.home }; b.dest = null; b.target = null;
@@ -652,22 +698,34 @@ export const Bots = {
         const exposedUntil = activeCast ? time + 1.15 : previous?.exposedUntil;
         const seenSince = dt > .82 ? time : previous?.seenSince ?? time;
         const punishUntil = previous?.activeCast && !activeCast && dt < .40 ? time + .95 : previous?.punishUntil;
+        let moveMean = previous?.moveMean ?? 0;
+        let dodgeBias = previous?.dodgeBias ?? 0;
+        if (tracksYasuo && scale) {
+            const speed = Math.hypot(vx, vy);
+            moveMean += (speed - moveMean) * Math.min(.32, dt * 3.1);
+            const aim = b.kit?.windup?.skillshot;
+            if (aim && speed > 110 && dist(b, unit) < 850) {
+                const sideways = (vy * aim.vx - vx * aim.vy) / speed;
+                if (Math.abs(sideways) > .37) dodgeBias += (sideways - dodgeBias) * Math.min(.21, dt * 2.3);
+            }
+        }
         b.motion.set(unit, { x: unit.x, y: unit.y, time, vx, vy, ax, ay, sampled: Boolean(scale), blinked,
-            lastQ, exposedUntil, seenSince, activeCast, punishUntil });
+            lastQ, exposedUntil, seenSince, activeCast, punishUntil, moveMean, dodgeBias });
         if (tracksYasuo && blinked && b.rivalCommit?.target === unit) HideOnBush.cancelEngage(b);
     },
 
     dashToward(b, candidates, goal, canLand, minGain = 65) {
         const K = b.kit, E = YasuoRules.E;
-        if (K.id !== 'Yasuo') return null;
+        if (K?.id !== 'Yasuo' || !b.ranks.E || K.a.cdLeft('E') > 0 || K.locked() || Mayhem.isRooted(b)) return null;
         let choice = null, best = dist(b, goal) - minGain;
         for (const unit of candidates) {
+            if (!unit?.alive || !this.W.visibleTo(unit, b.team) || !Mayhem.sameRealm(b, unit) || Mayhem.isUntargetable(unit)) continue;
             const length = dist(unit, b);
             if (length < 1 || length > E.range + unit.r || K.eMarks.get(unit)?.until > Game.time) continue;
             const end = Nav.dashEnd(b.pos, { x: b.x + (unit.x - b.x) * E.dash / length,
                 y: b.y + (unit.y - b.y) * E.dash / length }, E.dash);
             const score = dist(end, goal);
-            if (score < best && canLand(end)) { best = score; choice = unit; }
+            if (score < best && canLand(end) && (!b.rival || RivalDefense.landingSafe(this, b, end))) { best = score; choice = unit; }
         }
         if (!choice) return null;
         b.aimPt = { x: choice.x, y: choice.y };
@@ -997,6 +1055,19 @@ export const Bots = {
             (special ? health < .94 : b.hp + b.bonusShield + b.shield < b.maxHp * .9);
         if (special && !siege && !harvesting && this.defendRecoveredWave(b, foes)) return true;
         const dangers = state.lastFoe && !pressure.length && t - state.lastFoe.seenAt < 2 ? foes.concat(state.lastFoe) : foes;
+        if (special && !siege && K.id === 'Yasuo' && !K.locked() && health < .15 && special.flashReady(b) && pressure.length) {
+            const contested = RELICS.find(point => {
+                const length = dist(b, point);
+                return point.readyAt <= t && length > 240 && length <= 400 && this.canUseRelic(b, point) &&
+                    pressure.some(foe => dist(foe, point) < length + 100) && this.safeRetreatPath(b, point, pressure, 370);
+            });
+            if (contested && special.flash(this, b, contested)) {
+                b.mode = 'heal';
+                b.dest = b.target = null;
+                Game.takeHealthRelic(b, contested);
+                return true;
+            }
+        }
         const previous = state.plan;
         const plan = state.plan = this.recoveryPlan(b, state, dangers, siege, quiet, underPoke);
         if (plan.kind !== previous?.kind || plan.point !== previous?.point) state.healShiftAt = t;
@@ -1014,6 +1085,7 @@ export const Bots = {
         const attackPlan = plan.kind === 'flower' || plan.kind === 'sustain';
         const arrival = attackPlan ? b.s.range + plan.point.r + 25 : plan.kind === 'relic' ? 35 : plan.kind === 'wait-heal' ? 180 : 70;
         b.dest = dist(b, plan.point) > arrival ? plan.point : null;
+
 
         if (b.recall) return true;
         if (b.dest && !(b.evade?.until > t)) {
@@ -1185,10 +1257,15 @@ export const Bots = {
         const threatenedBy = foes.filter(e => dist(e, tower) < 1150 || dist(e, b) < 950);
         const Q = YasuoRules.Q, tornado = K.qStacks >= 2;
         const qRange = tornado ? Q.q3Range : Q.range;
+        const urgent = tower.hp <= tower.maxHp * .30 && wave.length >= 2;
+        const inTurretRange = dist(tower, b) <= MINION_CFG.turretRange + 145;
         const ordered = [...wave, ...attackers].sort((a, c) => (c === focus) - (a === focus) ||
-            (c.type === 'siege' || c.type === 'super') - (a.type === 'siege' || a.type === 'super') || a.hp - c.hp);
-        const cast = b.ranks.Q && K.a.cdLeft('Q') <= 0 &&
-            ordered.find(m => dist(b, m) < qRange - 15 + (m.r || 0) * .5);
+            (c.type === 'siege' || c.type === 'super') - (a.type === 'siege' || a.type === 'super') ||
+            (urgent ? Number(c.isMinion) - Number(a.isMinion) : 0) || a.hp - c.hp);
+        const qReady = b.ranks.Q && K.a.cdLeft('Q') <= 0;
+        const cast = qReady && ordered.find(m => dist(b, m) < qRange - 15 + (m.r || 0) * .5);
+        const line = qReady && inTurretRange && HideOnBush.qLine(b, ordered.slice(0, 12), tornado,
+            unit => unit === focus ? 5 : unit.isChamp ? 2.7 : unit.type === 'caster' ? 1.7 : 1.2);
         let target = null, point = null;
         if (!cast) {
             for (const unit of ordered) {
@@ -1217,7 +1294,8 @@ export const Bots = {
         b.target = target;
         b.dest = target ? null : point;
         if (cast) {
-            b.aimPt = { x: cast.x, y: cast.y };
+            b.aimPt = line?.hits >= 2 && (line.units.includes(cast) || urgent || cast !== focus) ? line.aim
+                : HideOnBush.predict(b, cast, YasuoRules.qCastTime(b.s, tornado) + (tornado ? dist(b, cast) / Q.q3Speed : 0));
             K.cast('Q');
         }
         return true;
@@ -1353,7 +1431,7 @@ export const Bots = {
             return;
         }
         if (special && !foes.some(e => dist(e, b) < 800) && special.cannon(this, b)) return;
-        if (b.baitUntil > t && foes.some(e => dist(e, b) < 700)) return;
+        if (b.baitUntil > t && special?.advanceBait(this, b, foes)) return;
         if (BotSocial.emote(b, !W.underEnemyTurret(b.pos, b.team) && !foes.some(e => dist(e, b) < 950))) return;
         const myMins = L.list.filter(m => m.alive && m.team === b.team);
         const localMins = foeMins.filter(m => dist(m, b) < 1300);
@@ -1378,10 +1456,12 @@ export const Bots = {
         // 2. Giao tranh tướng
         const followUp = special?.canFollowUp(b, hpPct, foes);
         const engageR = 520 + D.aggr * 650 + (followUp ? 245 : 0);
+        const heavilyOutnumbered = special && !opening && foes.filter(e => dist(e, b) < 950).length >=
+            allies.filter(a => dist(a, b) < 950 && a.hp > a.maxHp * .35).length + 3;
         let tgt = opening || null, best = opening ? -Infinity : 1e9;
         for (const e of foes) {
             const d = dist(e, b);
-            if (d > engageR || reachBlocked(e)) continue;
+            if (d > engageR || reachBlocked(e) || (heavilyOutnumbered && d > 340)) continue;
             if (underTurret(e) && !(hpPct > .72 && e.hp / e.maxHp < .2 && eTurret && this.towerCover(b, eTurret) &&
                 dist(e, eTurret) < tRange && !hostileTurrets.some(s => s.isFountain && dist(e, s) < MINION_CFG.fountainRange + b.r) && Math.random() < D.dive)) continue;
             const focus = allies.filter(a => a.target === e && dist(a, e) < 850).length;
@@ -1474,11 +1554,12 @@ export const Bots = {
         if (wavePost) { b.dest = wavePost; return; }
         let spot;
         if (front) spot = this.along(front, -150 - (1 - D.aggr) * 170, sg);
+        else if (!L.enabled) { b.dest = this.laneMarchSpot(b); return; }
         else {
             const myOuter = W.structures.filter(s => s.alive && s.team === b.team && s.kind === 'turret' && !s.isFountain)
                 .sort((a, c) => sg * (this.laneProj(c) - this.laneProj(a)))[0];
             const middle = L.paths[b.team][Math.floor(L.paths[b.team].length / 2)];
-            spot = myOuter ? this.along(myOuter, 265, sg) : middle || b.home;
+            spot = Lane.enabled && myOuter ? this.along(myOuter, 265, sg) : middle || b.home;
         }
         // Keep a way out when the allied wave is about to expire.
         if (underTurret(spot)) {
@@ -1575,7 +1656,7 @@ export const Bots = {
                 .sort((a, c) => sg * (this.laneProj(c) - this.laneProj(a)))[0];
             const path = Lane.paths[b.team] || [];
             const middle = path[Math.floor(path.length / 2)];
-            spot = myOuter ? this.along(myOuter, 265, sg) : middle || b.home;
+            spot = Lane.enabled && myOuter ? this.along(myOuter, 265, sg) : middle || b.home;
         }
         if (underTurret(spot) && hostileTurrets.length) {
             const guard = hostileTurrets.sort((a, c) => dist(a, spot) - dist(c, spot))[0];

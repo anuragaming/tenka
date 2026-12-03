@@ -1,9 +1,10 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-tactics';
-import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-wave-defense';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
+import { CANNON_RADIUS } from './Bilgewater.js?v=20261203-bush-roadmap-wave7';
 import { SUMMONER_RANGE } from './AbilityRange.js?v=20261203-bush-mastery';
-import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-combos4';
-import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave2';
+import { YasuoCombos } from './YasuoCombos.js?v=20261203-bush-roadmap-wave7';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
 
 const PAD = 52;
 const YASUO_RESPONSE = { react: .04, acc: .99, aggr: .88, retreat: .20, dive: .36 };
@@ -25,9 +26,15 @@ export const HideOnBush = {
         death: ['Pha đó hay. Lần sau mình sẽ đổi góc.', 'Bạn bắt đúng lúc mình hết đường lướt.'], reply: ['gl hf', 'gg'],
         revenge: ['Mình nhớ cú vừa rồi. Giờ thì hòa.', 'Lần này mình giữ đường rút.'],
         double: ['Hai người cùng vào một phía. Dễ đoán thật.', 'Một đợt lính, hai người nằm xuống.'],
+        triple: ['Ba mạng. Dọn lính rồi đẩy nhé.'], quadra: ['Bốn mạng, lấy công trình được rồi.'],
+        penta: ['Đủ năm. Kết thúc trận thôi.'],
         challenge: ['Ra giữa cầu rồi nói chuyện tiếp.', 'Mình đợi chiêu của bạn trước.', 'Solo thì để đợt lính đứng xem nhé.'],
         shopReset: ['Bạn giữ cầu hộ nhé, mình vừa ghé shop.', 'Cảm ơn trụ bên bạn, chuyến về shop nhanh thật.', 'Bạn giữ trụ, mình giữ hóa đơn. Lát gặp lại!'],
         prismatic: ['Vừa có lõi hợp kiếm. Thử một nhịp nhé.', 'Lõi này hợp pha lướt qua lính đấy.'],
+        wall: ['Mình còn Tường Gió.', 'Đợi tường tan rồi thử lại nhé.'],
+        combo: ['Lính cho mình thêm một đường lướt.', 'Vừa đủ một nhịp.'],
+        tower: ['Trụ đầu đã đổ. Đẩy theo đợt lính này.'], inhibitor: ['Nhà lính đã vỡ, đợt sau có lính siêu cấp.'],
+        relic: ['Vừa kịp lấy hồi máu.'],
     },
     recovery: { relicMargin: 650, healthFloor: .27, threatThreshold: .29, dashThreatRange: 510 },
 
@@ -63,13 +70,15 @@ export const HideOnBush = {
                 unit: b, playerKill: Boolean(victim.isPlayer), owner: victim.onlineId });
             b.rivalEmote = b.rivalStreak >= 2 ? 4 : b.rivalStyle?.emote || 2;
         }
-        const event = b.rivalStreak >= 2 ? 'double' : human && b.rivalNemesis === victim ? 'revenge' : human ? 'playerKill' : 'kill';
+        const event = b.rivalStreak >= 5 ? 'penta' : b.rivalStreak === 4 ? 'quadra' : b.rivalStreak === 3 ? 'triple' :
+            b.rivalStreak === 2 ? 'double' : human && b.rivalNemesis === victim ? 'revenge' : human ? 'playerKill' : 'kill';
         if (b.rivalNemesis === victim) b.rivalNemesis = null;
         brain.rivalSay(b, event, Boolean(human));
     },
 
     cancelEngage(b) {
         b.baitUntil = 0;
+        b.rivalBait = null;
         b.rivalCommit = null;
         b.rivalDashPlan = null;
     },
@@ -84,6 +93,8 @@ export const HideOnBush = {
         b.evade = null;
         b.yasuoCombo = null;
         b.rivalUltFollow = null;
+        b.rivalWallThreat = null;
+        b.rivalBait = null;
         b.eqIntent = null;
         b.rivalDashPlan = null;
         b.snowDash = null;
@@ -100,6 +111,7 @@ export const HideOnBush = {
         b.tradeMove = null;
         b.rivalCombat = new WeakMap();
         b.rivalContacts = new Map();
+        b.rivalStats ||= { dodged: 0, blocked: 0 };
         b.cannonUsed = false;
         b.cannonEntryUntil = 0;
         b.split = null;
@@ -114,7 +126,7 @@ export const HideOnBush = {
         return this.towerCounter(brain, b, foes) || this.probeBush(brain, b, foes) || this.probeOpponent(brain, b, foes) ||
             this.exitTrade(brain, b, foes) || this.punishCast(brain, b, foes) ||
             this.snowball(brain, b, null, foes) ||
-            this.harvestBeforeFight(brain, b, foes) || this.splitFight(brain, b, foes, allies, minions) ||
+            this.harvestBeforeFight(brain, b, foes) || this.holdWindWall(brain, b, foes) || this.splitFight(brain, b, foes, allies, minions) ||
             this.opening(brain, b, foes, front);
     },
 
@@ -142,15 +154,24 @@ export const HideOnBush = {
         const tornado = K.qStacks >= 2;
         const qReady = b.ranks.Q && K.a.cdLeft('Q') <= 0;
         const eReady = b.ranks.E && K.a.cdLeft('E') <= 0;
-        if (!qReady && !eReady) return false;
+        const autoReady = b.lastAttack + 1 / b.s.as <= Game.time;
+        const flashReady = this.flashReady(b) && b.hp >= b.maxHp * .48;
+        if (!qReady && !eReady && !(flashReady && autoReady)) return false;
         const candidates = foes.filter(e => e.alive && !Mayhem.isInvulnerable(e) && !Mayhem.isUntargetable(e) &&
-            brain.W.visibleTo(e, b.team) && Mayhem.sameRealm(b, e)).sort((a, c) => a.hp + this.shield(a) - c.hp - this.shield(c));
-        for (const target of candidates) {
+            !(Mayhem.stateOf(e)?.unkillableUntil > Game.time) && brain.W.visibleTo(e, b.team) && Mayhem.sameRealm(b, e))
+            .map(target => ({ target, score: this.finishDamage(b, target) / Math.max(1, target.hp + this.shield(target)) }))
+            .sort((a, c) => c.score - a.score);
+        const flashOptions = [];
+        for (const { target } of candidates) {
             const length = dist(b, target), hp = target.hp + this.shield(target), crit = b.s.crit >= 100;
-            const received = 100 / (100 + Math.max(0, Stats.armorAfterPen(target.armor, target.bonusArmor || 0, b.s,
+            const balance = Mayhem.damageScale(b, target);
+            const received = balance * 100 / (100 + Math.max(0, Stats.armorAfterPen(target.armor, target.bonusArmor || 0, b.s,
                 crit && K.rBuffUntil > Game.time ? YasuoRules.R.bonusArmorPen : 0)));
-            const qDamage = YasuoRules.qDamage(b.ranks.Q, b.s, crit) * received;
-            const aimed = qReady && hp * 1.03 <= qDamage && this.qLine(b, [target], tornado);
+            const qBase = YasuoRules.qDamage(b.ranks.Q, b.s, crit) * received;
+            const qDamage = qBase + RivalCombat.damageBonus(b, target, qBase);
+            const regen = (Mayhem.statsOf(Mayhem.stateOf(target))?.hpregen || 0) / 5;
+            const shotTime = YasuoRules.qCastTime(b.s, tornado) + (tornado ? length / Q.q3Speed : 0);
+            const aimed = qReady && (hp + regen * shotTime) * 1.03 <= qDamage && this.qLine(b, [target], tornado);
             if (aimed?.hits) {
                 b.aimPt = aimed.aim;
                 b.target = target;
@@ -158,10 +179,17 @@ export const HideOnBush = {
                 K.cast('Q');
                 return true;
             }
+            if (flashReady && !tornado) {
+                const autoBase = b.s.ad * (crit ? b.s.critDamage : 1) * received;
+                const auto = autoReady && !eReady && hp * 1.1 <= autoBase + RivalCombat.damageBonus(b, target, autoBase);
+                const thrust = qReady && (hp + regen * shotTime) * 1.10 <= qDamage;
+                if (auto || thrust) flashOptions.push({ target, kind: thrust ? 'Q' : 'AA' });
+            }
             if (!eReady || length < 1 || length > E.range + target.r || K.eMarks.get(target)?.until > Game.time ||
                 brain.W.underEnemyTurret(target, b.team)) continue;
-            const eDamage = YasuoRules.eDamage(b.ranks.E, b.s, K.activeEStacks()) *
+            const eBase = balance * YasuoRules.eDamage(b.ranks.E, b.s, K.activeEStacks()) *
                 100 / (100 + Math.max(0, Stats.mrAfterPen(target.mr, b.s, target)));
+            const eDamage = eBase + RivalCombat.damageBonus(b, target, eBase);
             const point = Nav.dashEnd(b.pos, { x: b.x + (target.x - b.x) * E.dash / length,
                 y: b.y + (target.y - b.y) * E.dash / length }, E.dash);
             const contact = dist(b, point) / (E.speed + E.msRatio * b.s.ms);
@@ -178,7 +206,29 @@ export const HideOnBush = {
             b.mode = 'yasuo-finish';
             return true;
         }
-        return false;
+        return flashOptions.some(option => this.flashFinish(brain, b, option.target, foes, option.kind));
+    },
+
+    flashFinish(brain, b, target, foes, kind) {
+        const now = Game.time;
+        const state = Mayhem.stateOf(target);
+        if (state?.items?.includes('3026') || state?.onFatalSave || state?.spellShield ||
+            Mayhem.burns.some(burn => burn.target === target && burn.end > now && burn.dps * (burn.end - now) > target.hp * 1.05) ||
+            brain.W.underEnemyTurret(target, b.team)) return false;
+        const reach = kind === 'Q' ? YasuoRules.Q.range - 40 : b.s.range + target.r - 24;
+        const aim = this.predict(b, target, kind === 'Q' ? YasuoRules.qCastTime(b.s, false) : YasuoRules.attackWindup / b.s.as);
+        const length = dist(aim, b);
+        const step = length - reach + 15;
+        if (step < 65 || step > SUMMONER_RANGE.SummonerFlash - 10) return false;
+        const point = lerp(b.pos, aim, step / length);
+        if (!this.safeEngageLanding(brain, b, point, target, foes) ||
+            foes.some(guard => guard !== target && dist(guard, point) < 600) || !this.flash(brain, b, point)) return false;
+        b.mode = 'yasuo-flash-finish';
+        b.target = target;
+        b.aimPt = aim;
+        if (kind === 'Q') b.kit.cast('Q');
+        else b.kit.autoAttack(target);
+        return true;
     },
 
     observed(b, foe) {
@@ -279,8 +329,12 @@ export const HideOnBush = {
             clamp(completedItems(b) - completedItems(targetState), -2, 2) * .07;
         const momentum = b.rivalAugmentMomentum > Game.time && hp >= .62 && neighbors <= support + 1 ? .08 : 0;
         const armorWindow = b.kit.rBuffUntil > Game.time && b.s.crit >= 50 && target.bonusArmor >= 35 ? .07 : 0;
+        const defenseAugment = this.shield(b) > b.maxHp * .08 && RivalCombat.augments(b).defense ? .05 : 0;
+        const withoutSummoners = b.kit.a.cdLeft('D') > 0 && b.kit.a.cdLeft('F') > 0;
+        const noImmediateEscape = withoutSummoners || Game.time - (b.rivalFlashAt ?? -Infinity) < 30;
+        const caution = noImmediateEscape && neighbors > support ? .06 : 0;
         const edge = hp - foeHp + (support - neighbors) * .15 + (poised ? .09 : 0) +
-            (opening ? .19 : 0) + (finish ? .22 : 0) + (b.rivalStyle?.risk || 0) + powerGap + momentum + armorWindow;
+            (opening ? .19 : 0) + (finish ? .22 : 0) + (b.rivalStyle?.risk || 0) + powerGap + momentum + armorWindow + defenseAugment - caution;
         if (requireOpening && !opening && !finish && !(neighbors === 0 && poised && hp - foeHp >= .19)) return false;
         return edge >= (requireOpening ? .09 : -.045);
     },
@@ -351,12 +405,16 @@ export const HideOnBush = {
 
     exitTrade(brain, b, foes) {
         const exit = b.tradeExit;
-        if (!exit || exit.until <= Game.time || !exit.unit.alive || !foes.some(e => dist(e, b) < 780)) return false;
-        if (b.kit.a.cdLeft('E') > 0 || b.kit.eMarks.get(exit.unit)?.until > Game.time ||
+        if (!exit || exit.until <= Game.time || !foes.some(e => dist(e, b) < 780)) return false;
+        if (b.kit.a.cdLeft('E') > 0 ||
             (b.hp > b.maxHp * .72 && Game.time < exit.readyAt)) return false;
         const toward = this.offset(brain, b, b.pos, -430, 0);
-        const end = brain.dashToward(b, [exit.unit], toward, p => this.safe(brain, b, p) &&
-            brain.safeRetreatPath(b, p, foes, 305), 62);
+        const progress = brain.laneProj(b), sign = brain.sign(b);
+        const canLand = p => this.safe(brain, b, p) && brain.safeRetreatPath(b, p, foes, 305);
+        const reserved = exit.unit?.alive && brain.dashToward(b, [exit.unit], toward, canLand, 62);
+        const alternatives = !reserved && Lane.list.filter(unit => unit !== exit.unit && unit.alive && unit.team !== b.team &&
+            dist(unit, b) <= YasuoRules.E.range + unit.r && (brain.laneProj(unit) - progress) * sign < -80);
+        const end = reserved || brain.dashToward(b, alternatives, toward, canLand, 62);
         if (!end) return false;
         b.tradeExit = null;
         b.target = null;
@@ -450,7 +508,8 @@ export const HideOnBush = {
             if (margin < current + 90 && margin < 250) continue;
             const direct = Nav.walkSegment(b.pos, candidate, PAD, structures);
             const brush = Nav.brushAt(candidate.x, candidate.y);
-            const breaksSight = brush && foes.every(foe => Nav.brushAt(foe.x, foe.y) !== brush);
+            const hostile = b.team === 'order' ? 'chaos' : 'order';
+            const breaksSight = brush && !brain.W.visibleTo(candidate, hostile) && foes.every(foe => Nav.brushAt(foe.x, foe.y) !== brush);
             const score = Math.min(margin, 340) - dist(b, candidate) * .25 - (direct ? 0 : 220) +
                 (breaksSight && margin > 40 ? 58 : 0);
             if (score > best) { point = candidate; best = score; }
@@ -480,7 +539,9 @@ export const HideOnBush = {
 
     bait(brain, b, target, distance, localBalance, underTurret) {
         const now = Game.time;
-        if (distance <= 425 || distance >= 610 || localBalance < 0 || b.baitReadyAt > now || underTurret(b)) return false;
+        if (distance <= 425 || distance >= 610 || localBalance < 0 || b.baitReadyAt > now || underTurret(b) || b.hp < b.maxHp * .50) return false;
+        if (b.kit.a.cdLeft('W') > 0 && !Lane.list.some(m => m.alive && m.team !== b.team && dist(m, b) < 420 &&
+            (brain.laneProj(m) - brain.laneProj(b)) * brain.sign(b) < -85 && !(b.kit.eMarks.get(m)?.until > now))) return false;
         const kit = target.isPlayer ? brain.W.kit : target.kit;
         const observedQ = b.motion.get(target)?.lastQ ?? -Infinity;
         if (!kit || now - observedQ <= 2 || kit.qStacks >= 2 || kit.windup) return false;
@@ -490,7 +551,26 @@ export const HideOnBush = {
         b.baitReadyAt = now + 4.5 + Math.random() * 2;
         if (underTurret(spot) || !Nav.walkSegment(b.pos, spot, PAD, brain.W.structures)) return false;
         b.baitUntil = now + .48;
+        b.rivalBait = { target, backAt: now + .18, side, turned: false };
         return this.orders(b, 'bait', spot);
+    },
+
+    advanceBait(brain, b, foes) {
+        const bait = b.rivalBait;
+        if (!bait || !foes.includes(bait.target) || b.baitUntil <= Game.time || b.hp < b.maxHp * .50 ||
+            foes.filter(foe => dist(foe, b) < 545).length > 1) {
+            b.baitUntil = 0;
+            b.rivalBait = null;
+            return false;
+        }
+        if (bait.turned || Game.time < bait.backAt) return true;
+        bait.turned = true;
+        const angle = Math.atan2(b.y - bait.target.y, b.x - bait.target.x) + bait.side * .22;
+        const point = { x: b.x + Math.cos(angle) * 180, y: b.y + Math.sin(angle) * 180 };
+        if (this.safe(brain, b, point) && Nav.walkSegment(b.pos, point, PAD, brain.W.structures)) return this.orders(b, 'bait', point);
+        b.rivalBait = null;
+        b.baitUntil = 0;
+        return false;
     },
 
     startAirblade(brain, b, target, minions) {
@@ -525,89 +605,9 @@ export const HideOnBush = {
         return true;
     },
 
-    skillshotThreat(brain, b, foes) {
-        let best = null;
-        const scan = (shot, delay, speed, blockable) => {
-            const { vx, vy, range, halfWidth } = shot;
-            if (!Number.isFinite(vx) || !Number.isFinite(vy) || !(range > 0)) return;
-            const dx = b.x - shot.x, dy = b.y - shot.y;
-            const along = dx * vx + dy * vy;
-            const across = dx * -vy + dy * vx;
-            const clearance = halfWidth + b.r;
-            if (along < -23 || along > range + b.r || Math.abs(across) >= clearance) return;
-            const time = delay + Math.max(0, along - b.r) / speed;
-            if (time < .04 || time > .52 || (best && time >= best.time)) return;
-            best = { time, across, clearance, nx: -vy, ny: vx, blockable, source: { x: shot.x, y: shot.y } };
-        };
-        for (const foe of foes) {
-            const kit = foe.isPlayer ? brain.W.kit : foe.kit;
-            const cast = kit?.windup;
-            if (cast?.skillshot && cast.at > Game.time) {
-                scan(cast.skillshot, cast.at - Game.time, cast.skillshot.speed, Number.isFinite(cast.skillshot.speed));
-            }
-            const dash = kit?.dash;
-            if (dash?.eq) {
-                const time = dash.dur - dash.t;
-                const distance = dist(b, dash.to);
-                const clearance = YasuoRules.Q.eqRadius + b.r;
-                if (distance < clearance && time > .04 && time <= .52 && (!best || time < best.time)) {
-                    best = { time, across: distance, clearance, circle: true,
-                        nx: distance ? (b.x - dash.to.x) / distance : 1, ny: distance ? (b.y - dash.to.y) / distance : 0 };
-                }
-            }
-            for (const t of kit?.tornadoes || []) {
-                if (t.hit.has(b) || !brain.W.visibleTo(t, b.team)) continue;
-                scan({ x: t.x, y: t.y, vx: t.dir.x, vy: t.dir.y, range: t.left, halfWidth: YasuoRules.Q.q3Width / 2 }, 0, YasuoRules.Q.q3Speed, true);
-            }
-        }
-        for (const shot of brain.W.projectiles) {
-            if (shot.team !== b.team && !shot.target && (shot.x - b.x) ** 2 + (shot.y - b.y) ** 2 < 1800 ** 2 &&
-                brain.W.visibleTo(shot, b.team)) {
-                scan({ ...shot, halfWidth: shot.size || 25 }, 0, shot.speed || 1200, shot.blockable !== false);
-            }
-        }
-        return best;
-    },
-
     sidestep(brain, b, foes) {
-        if (b.evade?.until > Game.time) return true;
-        b.evade = null;
-        const threat = this.skillshotThreat(brain, b, foes);
-        if (!threat) return false;
-        const { time, across, clearance, nx, ny, circle } = threat;
-        const side = Math.sign(across) || b.avoidSide || 1;
-        const speed = b.s.ms * (b.slowUntil > Game.time ? .4 : 1);
-        const structures = brain.W.structures, bodies = Nav.bodies();
-        const points = (circle ? [1] : [side, -side]).map(turn => {
-            const length = clearance - across * turn + 14;
-            return { length, x: b.x + nx * turn * length, y: b.y + ny * turn * length };
-        });
-        const safe = point => Nav.clearStep(point, PAD, structures) && !brain.W.underEnemyTurret(point, b.team);
-        const walk = points.find(p => p.length <= speed * (time - .035) && safe(p) &&
-            Nav.walkSegment(b.pos, p, PAD, structures) && Nav.clearMinionStep(b.pos, p, bodies) &&
-            !bodies.some(body => body.u !== b && !body.u.isMinion && dist(body, p) < Nav.bodyClearance(PAD, body.r)));
-        if (walk) {
-            b.evade = { to: walk, until: Game.time + time + .12 };
-            b.route = null;
-            return true;
-        }
-        const E = YasuoRules.E;
-        if (time > .20 && b.ranks.E && b.kit.a.cdLeft('E') <= 0) {
-            const step = Math.min(1, time * (E.speed + E.msRatio * b.s.ms) / E.dash);
-            const landing = end => {
-                const progress = ((end.x - b.x) * nx + (end.y - b.y) * ny) * step;
-                return safe(end) && (circle ? across + progress : Math.abs(across + progress)) > clearance + 16;
-            };
-            const enemies = brain.enemiesOf(b).filter(e => brain.W.visibleTo(e, b.team) && dist(b, e) <= E.range + e.r);
-            if (brain.dashToward(b, enemies, points[0], landing, -Infinity)) return true;
-        }
-        if (threat.blockable && time <= .28 && this.windwall(b, threat.source)) return true;
-        if (b.hp > b.maxHp * .34 || !this.flashReady(b)) return false;
-        const flash = points.find(p => p.length <= SUMMONER_RANGE.SummonerFlash && safe(p));
-        if (!flash) return false;
-        return this.flash(brain, b, flash);
+        return RivalDefense.sidestep(brain, this, b, foes);
     },
-
     flashReady(b) {
         return b.sums?.[0] === 'SummonerFlash' && b.kit?.a?.cdLeft?.('D') <= 0 &&
             !Mayhem.activeSpellForSlot(b, 0);
@@ -615,11 +615,24 @@ export const HideOnBush = {
 
     windwall(b, source) {
         const kit = b.kit;
-        if (kit?.id !== 'Yasuo' || !b.ranks.W || kit.a.cdLeft('W') > 0 || kit.busy() ||
+        if (kit?.id !== 'Yasuo' || !b.ranks.W || kit.a.cdLeft('W') > 0 || kit.rMotion || b.yasuoCombo ||
             !Number.isFinite(source?.x) || !Number.isFinite(source?.y) || Mayhem.isInvulnerable(b)) return false;
         b.aimPt = source;
         kit.cast('W');
         return kit.a.cdLeft('W') > 0;
+    },
+
+    holdWindWall(brain, b, foes) {
+        const kit = b.kit, wall = kit.walls.at(-1);
+        if (!wall || wall.dead || wall.until - Game.time < .35 || kit.a.cdLeft('Q') < .32 ||
+            foes.some(foe => this.attackRange(foe) <= 300 && dist(foe, b) < 430)) return false;
+        const target = foes.find(foe => this.attackRange(foe) > 300 && dist(foe, b) < 840 &&
+            (foe.x - wall.x) * wall.dir.x + (foe.y - wall.y) * wall.dir.y > 40);
+        if (!target || dist(b, wall) > 530) return false;
+        const lateral = clamp((target.y - wall.y) * wall.dir.x - (target.x - wall.x) * wall.dir.y, -wall.width * .32, wall.width * .32);
+        const point = { x: wall.x - wall.dir.x * 105 - wall.dir.y * lateral, y: wall.y - wall.dir.y * 105 + wall.dir.x * lateral };
+        return dist(b, point) > 45 && this.safe(brain, b, point) &&
+            Nav.walkSegment(b.pos, point, PAD, brain.W.structures) && this.orders(b, 'behind-wind-wall', point);
     },
 
     flash(brain, b, point) {
@@ -628,6 +641,7 @@ export const HideOnBush = {
         b.pos = { x: point.x, y: point.y };
         b.kit.onFlash(from);
         Mayhem.onMobility(b, from, b.pos);
+        b.rivalFlashAt = Game.time;
         b.kit.a.startCd('D', Data.summonerByKey(b.sums[0])?.cooldown?.[0] ?? 300);
         brain.W.gameSound('SummonerFlash', from, b.team);
         for (const point of [from, b.pos]) brain.W.fx({ type: 'flash', x: point.x, y: point.y, dur: .4, color: '#fff6b0' });
@@ -647,8 +661,18 @@ export const HideOnBush = {
         if (airborne || u >= 1) {
             if (dist(dash.from, b.pos) > 1) Mayhem.onMobility(b, dash.from, b.pos);
             b.snowDash = null;
+            if (b.untargetableUntil === dash.protectedUntil) b.untargetableUntil = 0;
             b.nextThink = Game.time;
-            if (!airborne && dash.target.alive && brain.W.visibleTo(dash.target, b.team)) b.target = dash.target;
+            const target = dash.intent || dash.target;
+            if (!airborne && target.alive && brain.W.visibleTo(target, b.team) && !Mayhem.isUntargetable(target) &&
+                !brain.W.underEnemyTurret(b, b.team)) {
+                b.target = target;
+                const kit = b.kit, tornado = kit.qStacks >= 2;
+                if (b.ranks.Q && kit.a.cdLeft('Q') <= 0 && dist(b, target) < (tornado ? 680 : YasuoRules.Q.range)) {
+                    b.aimPt = this.predict(b, target, YasuoRules.qCastTime(b.s, tornado));
+                    kit.cast('Q');
+                }
+            }
         }
     },
 
@@ -717,7 +741,9 @@ export const HideOnBush = {
 
     cannon(brain, b) {
         const bridge = brain.W.bilgewater;
-        if (b.cannonUsed || !bridge?.entries.length || b.hp < b.maxHp * .7 || dist(b, b.fountain) > 2100) return false;
+        if (b.cannonUsed || !bridge?.entries.length || dist(b, b.fountain) > 2100) return false;
+        const upgrade = Mayhem.cannonUpgrade(b);
+        if (b.hp < b.maxHp * (upgrade ? .64 : .70)) return false;
         if (b.cannonEntryUntil && Game.time > b.cannonEntryUntil) return false;
         const gate = bridge.botCannon(b);
         if (!gate || dist(b, gate) > 1250) return false;
@@ -727,15 +753,17 @@ export const HideOnBush = {
         }
         const cover = bridge.frontline(gate);
         if (!cover) return false;
-        const range = bridge.range(gate, Mayhem.cannonUpgrade(b));
-        const foes = brain.champsOf(b.team === 'order' ? 'chaos' : 'order').filter(e => brain.W.visibleTo(e, b.team));
+        const range = bridge.range(gate, upgrade);
+        const enemies = brain.champsOf(b.team === 'order' ? 'chaos' : 'order');
+        const foes = enemies.filter(e => brain.W.visibleTo(e, b.team));
+        const missing = enemies.length - foes.length;
         const allies = brain.champsOf(b.team).filter(a => a !== b);
         const attackLanding = Lane.wave > 1 && foes.some(foe => this.observed(b, foe)) && allies.some(a => dist(a, cover) < 1200);
         const points = [];
         for (const advance of attackLanding ? [160, 390, -145, -410] : [-290, -495, -685]) for (const width of [0, -195, 195, -335, 335]) {
             points.push(this.offset(brain, b, cover, advance, width));
         }
-        const predictions = foes.map(e => this.predict(b, e, Math.min(.85, dist(gate, e) / 2800)));
+        const predictions = foes.map(e => this.predict(b, e, Math.min(1.15, dist(gate, e) / (2800 * (upgrade?.speedMultiplier ?? 1)))));
         for (let i = 0; attackLanding && i < predictions.length; i++) {
             points.push(predictions[i]);
             for (let j = i + 1; j < predictions.length; j++) points.push(lerp(predictions[i], predictions[j], .5));
@@ -743,14 +771,16 @@ export const HideOnBush = {
         let best = null, score = -Infinity;
         for (const point of points) {
             const landing = bridge.destination(gate, point, range);
-            if (!landing || !this.safe(brain, b, landing)) continue;
+            if (!landing || !this.safe(brain, b, landing) || (missing >= 3 && !brain.W.visibleTo(landing, b.team))) continue;
             if (!attackLanding && (brain.laneProj(landing) - brain.laneProj(cover)) * brain.sign(b) > -145) continue;
             if (!attackLanding && predictions.some(p => dist(p, landing) < 655)) continue;
             const hits = predictions.filter(p => dist(p, landing) < CANNON_RADIUS + 45).length;
             const nearby = predictions.filter(p => dist(p, landing) < 650).length;
             const help = allies.filter(a => dist(a, landing) < 700).length;
             if (nearby > hits + help || (nearby > 2 && help === 0)) continue;
-            const value = dist(gate, landing) / 10 + hits * 145 + help * 40 - (nearby - hits) * 90;
+            const priority = foes.reduce((sum, foe, i) => sum + (dist(predictions[i], landing) < CANNON_RADIUS + 45
+                ? RivalCombat.priority(b, foe) * .7 : 0), 0);
+            const value = dist(gate, landing) / 10 + hits * 145 + help * 40 - (nearby - hits) * 90 + priority;
             if (value > score) { best = landing; score = value; }
         }
         if (!best || !bridge.fireBot(b, gate, best)) return false;
@@ -760,13 +790,16 @@ export const HideOnBush = {
     },
 
     opening(brain, b, foes, front) {
-        if (b.openingDone || foes.some(e => dist(e, b) < 950)) return false;
+        if (b.openingDone) return false;
+        if (!Lane.enabled) { b.openingDone = true; return false; }
+        if (foes.some(e => dist(e, b) < 950)) { b.openingDone = true; return false; }
         if (Lane.enabled && (Lane.wave > 1 || (front && dist(b, front) < 600))) {
             b.openingDone = true;
             return false;
         }
         if (!b.opening) {
             const path = Lane.paths[b.team];
+            if (!path?.length) return false;
             const middle = lerp(path[0], path[path.length - 1], .5);
             const flank = Math.sign(b.wing) || (b.team === 'order' ? 1 : -1);
             const samples = [];
@@ -798,11 +831,19 @@ export const HideOnBush = {
     predict(b, foe, time) {
         const movement = b.motion.get(foe);
         if (foe.airUntil > Game.time || !movement || Game.time - movement.time > .30 || movement.blinked) return foe;
+        const dash = movement.activeCast;
+        if (dash?.to && (dash.dur > 0 || dash.duration > 0)) {
+            const remaining = dash.dur ? dash.dur - (dash.t || 0) : dash.start + dash.duration - Game.time;
+            if (remaining > 0) return lerp(foe, dash.to, clamp(time / remaining, 0, 1));
+        }
         const curveTime = Math.min(time, .32);
         const curve = .5 * curveTime * curveTime;
+        const angle = Math.atan2(foe.y - b.y, foe.x - b.x);
+        const dodge = time > .30 && Math.abs(movement.dodgeBias || 0) >= .22
+            ? clamp(movement.dodgeBias * movement.moveMean * Math.min(.16, time * .28), -48, 48) : 0;
         return {
-            x: clamp(foe.x + movement.vx * time + (movement.ax || 0) * curve, 0, MAP_SIZE),
-            y: clamp(foe.y + movement.vy * time + (movement.ay || 0) * curve, 0, MAP_SIZE),
+            x: clamp(foe.x + movement.vx * time + (movement.ax || 0) * curve - Math.sin(angle) * dodge, 0, MAP_SIZE),
+            y: clamp(foe.y + movement.vy * time + (movement.ay || 0) * curve + Math.cos(angle) * dodge, 0, MAP_SIZE),
         };
     },
 
@@ -836,7 +877,8 @@ export const HideOnBush = {
         if (b.ranks.R && K.a.cdLeft('R') <= 0 && foe.airUntil > Game.time && distance <= YasuoRules.R.range + foe.r) {
             total += physical(YasuoRules.rDamage(b.ranks.R, b.s));
         }
-        return total;
+        const adjusted = total * Mayhem.damageScale(b, foe);
+        return adjusted + RivalCombat.damageBonus(b, foe, adjusted);
     },
 
     exposeScore(b, foe, foes) {
@@ -931,7 +973,10 @@ export const HideOnBush = {
 
     splitFight(brain, b, foes, allies, minions) {
         const close = foes.filter(e => dist(b, e) < 940);
-        if (close.length < 2 || allies.some(a => dist(b, a) < 630 && a.hp > a.maxHp * .42)) return false;
+        if (close.length !== 2 || allies.some(a => dist(b, a) < 630 && a.hp > a.maxHp * .42)) {
+            b.split = null;
+            return false;
+        }
         const K = b.kit;
         const shield = b.mp >= b.s.mp - 1 || this.shield(b) > 0;
         const now = Game.time;
@@ -942,6 +987,18 @@ export const HideOnBush = {
             if (line?.hits >= 2) { b.aimPt = line.aim; K.cast('Q'); return true; }
         }
         const nearestFoe = Math.min(...close.map(e => dist(e, b)));
+        if (nearestFoe > 520 && !qReady && now >= b.lastAttack + 1 / b.s.as) {
+            const lastHit = minions.filter(minion => dist(b, minion) <= b.s.range + minion.r &&
+                minion.hp <= b.ad * 100 / (100 + Math.max(0, minion.armor || 0)) &&
+                close.every(foe => dist(foe, minion) > this.pokeReach(b, foe) + 100))
+                .sort((a, c) => c.gold - a.gold)[0];
+            if (lastHit) {
+                b.target = lastHit;
+                b.dest = null;
+                b.mode = 'yasuo-split-farm';
+                return true;
+            }
+        }
         if (qReady && tornado) {
             const Q = YasuoRules.Q;
             const wave = minions.filter(m => dist(b, m) <= Q.q3Range + m.r * .25).slice(0, 10);
@@ -1025,6 +1082,15 @@ export const HideOnBush = {
             candidates.push({ side: Math.sign(turn) || flank, point: { x: b.x + Math.cos(away + turn) * 310, y: b.y + Math.sin(away + turn) * 310 } });
         }
         const viable = candidates.filter(c => this.safe(brain, b, c.point) && brain.safeRetreatPath(b, c.point, close, 350));
+        // Keep threats on one side and leave a path back through the allied wave.
+        const lineup = candidate => {
+            const p = candidate.point, [a, c] = close;
+            const alignment = ((a.x - p.x) * (c.x - p.x) + (a.y - p.y) * (c.y - p.y)) /
+                Math.max(1, dist(a, p) * dist(c, p));
+            if (alignment >= .2) return 2;
+            return alignment < -.25 ? 0 : 1;
+        };
+        viable.sort((a, c) => lineup(c) - lineup(a));
         const point = viable.find(c => Nav.walkSegment(b.pos, c.point, PAD, brain.W.structures)) || viable[0];
         if (!point) return false;
         if (inRange && K.qStacks >= 2 && qReady) {
@@ -1050,9 +1116,10 @@ export const HideOnBush = {
 
     reserveExit(brain, b, targets, foes) {
         if (foes.filter(e => dist(e, b) < 850).length < 2) return null;
+        const score = unit => this.exitMargin(unit, foes) + 18 * unit.hp / unit.maxHp + (unit.type === 'melee' ? 6 : 0);
         return targets.filter(u => u.alive && dist(u, b) < YasuoRules.E.range + u.r && !(b.kit.eMarks.get(u)?.until > Game.time) &&
             (brain.laneProj(u) - brain.laneProj(b)) * brain.sign(b) < -100)
-            .sort((a, c) => this.exitMargin(c, foes) - this.exitMargin(a, foes))[0] || null;
+            .sort((a, c) => score(c) - score(a))[0] || null;
     },
 
     exitMargin(point, foes) { return Math.min(900, ...foes.map(e => dist(e, point))); },
@@ -1072,19 +1139,26 @@ export const HideOnBush = {
         const W = brain.W, K = b.kit;
         if (b.sums?.[1] !== 'SummonerSnowball' || Mayhem.activeSpellForSlot(b, 1)) { b.snowMark = null; return false; }
         const mark = b.snowMark;
-        if (mark && (!mark.target.alive || mark.until <= Game.time)) b.snowMark = null;
-        if (mark?.until > Game.time && mark.target.alive && W.visibleTo(mark.target, b.team)) {
-            const u = mark.target;
-            const near = foes.filter(e => e !== u && dist(e, u) < 650);
-            const length = dist(b, u);
-            const point = lerp(b.pos, u, Math.max(0, 1 - 105 / (length || 1)));
-            if (mark.at + .47 <= Game.time && this.canCommit(brain, b, u, foes, { requireOpening: true }) &&
-                length > 320 && length < 1250 && this.safeEngageLanding(brain, b, point, u, foes) &&
+        if (mark && (!mark.target.alive || mark.until <= Game.time || W.underEnemyTurret(mark.target, b.team))) b.snowMark = null;
+        if (b.snowMark === mark && mark?.until > Game.time && W.visibleTo(mark.target, b.team)) {
+            const anchor = mark.target, intent = mark.intent || anchor;
+            const near = foes.filter(e => e !== intent && dist(e, intent) < 650);
+            const length = dist(b, anchor);
+            const point = lerp(b.pos, anchor, Math.max(0, 1 - 105 / (length || 1)));
+            const memory = b.motion.get(intent);
+            const leaving = memory && (memory.vx * Lane.dir.x + memory.vy * Lane.dir.y) * brain.sign(b) > 155;
+            const aid = brain.champsOf(b.team).some(ally => ally !== b && ally.hp > ally.maxHp * .4 && dist(ally, point) < 610);
+            const shielded = b.mp >= b.s.mp - 1 && K.qStacks >= 2;
+            if (mark.at + (leaving ? .25 : .47) <= Game.time && this.canCommit(brain, b, intent, foes, { requireOpening: true }) &&
+                length > 320 && length < 1250 && this.safeEngageLanding(brain, b, point, intent, foes) &&
                 Nav.walkSegment(b.pos, point, PAD, W.structures) &&
-                (near.length === 0 || (b.mp >= b.s.mp - 1 && K.qStacks >= 2)) && b.hp / b.maxHp > .53) {
+                (!mark.intent || dist(point, intent) < 475) && (near.length === 0 || shielded && aid) && b.hp / b.maxHp > .53) {
                 b.snowMark = null;
                 b.target = b.dest = null;
-                b.snowDash = { from: { ...b.pos }, point, target: u, start: Game.time, duration: Math.max(.15, length / 2500) };
+                const duration = Math.max(.15, length / 2500);
+                const protectedUntil = Game.time + duration;
+                b.untargetableUntil = Math.max(b.untargetableUntil || 0, protectedUntil);
+                b.snowDash = { from: { ...b.pos }, point, target: anchor, intent, start: Game.time, duration, protectedUntil };
                 W.fx({ type: 'dash', x: b.x, y: b.y, x2: point.x, y2: point.y, dur: b.snowDash.duration, color: '#d4f4ff' });
                 return true;
             }
@@ -1095,21 +1169,26 @@ export const HideOnBush = {
         const snowDamage = (10 + b.level * 5) * .90;
         const lethal = target.hp + this.shield(target) <= snowDamage;
         if (targetGap < (lethal ? 200 : 510) || targetGap > 1430 || (!lethal && W.underEnemyTurret(target, b.team))) return false;
-        const aim = this.predict(b, target, targetGap / 1600);
+        const relay = !lethal && target.hp < target.maxHp * .32 && K.qStacks >= 2 && b.hp >= b.maxHp * .60
+            ? Lane.list.find(m => m.alive && m.team !== b.team && m.hp > snowDamage && dist(m, target) < 190 &&
+                dist(m, b) + 70 < targetGap && !W.underEnemyTurret(m, b.team) && W.visibleTo(m, b.team)) : null;
+        const aim = this.predict(b, relay || target, dist(b, relay || target) / 1600);
         const length = dist(b, aim);
         if (length < 1 || !Nav.lineOfSight(b.x, b.y, aim.x, aim.y)) return false;
         const vx = (aim.x - b.x) / length, vy = (aim.y - b.y) / length;
         if (Lane.list.some(m => {
-            if (!m.alive || m.team === b.team || !W.visibleTo(m, b.team)) return false;
+            if (!m.alive || m === relay || m.team === b.team || !W.visibleTo(m, b.team)) return false;
             const x = m.x - b.x, y = m.y - b.y;
             return x * vx + y * vy > 0 && x * vx + y * vy < length - 60 && Math.abs(x * vy - y * vx) < m.r + 20;
         })) return false;
         K.a.startCd('F', Data.summonerByKey(b.sums[1])?.cooldown?.[0] || 80);
         W.spawnProjectile({ team: b.team, x: b.x, y: b.y, vx, vy, range: SUMMONER_RANGE.SummonerSnowball, speed: 1600,
-            size: 20, color: '#e6f5ff', onHit: u => {
+            size: 20, color: '#e6f5ff', source: b, spell: 'F', gapCloser: true, firstCollision: true, onHit: u => {
                 if (!b.alive) return;
                 W.dealDamage(b, u, 10 + b.level * 5, 'true', false, false, { onHit: false });
-                if (u.isChamp && u.alive) b.snowMark = { target: u, at: Game.time, until: Game.time + 3 };
+                if ((u.isChamp || u === relay) && u.alive) {
+                    b.snowMark = { target: u, intent: u === relay ? target : null, at: Game.time, until: Game.time + 3 };
+                }
             } });
         return true;
     },

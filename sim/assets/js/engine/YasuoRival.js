@@ -1,5 +1,7 @@
 import { Nav } from './Nav.js?v=20261202-rival';
-import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-tactics';
+import { Lane, MINION_CFG } from './Minions.js?v=20261203-bush-roadmap-wave7';
+import { RivalDefense } from './RivalDefense.js?v=20261203-bush-roadmap-wave7';
+import { RivalCombat } from './RivalCombat.js?v=20261203-bush-roadmap-wave7';
 
 const PAD = 52;
 const physical = (b, target, raw, bonusPen = 0) =>
@@ -97,6 +99,20 @@ export const YasuoRival = {
                 return true;
             }
         }
+        if (cannon && !opposing && isReady(b, 'E') && !isReady(b, 'Q') && !Mayhem.isRooted(b)) {
+            const E = YasuoRules.E;
+            const speed = E.speed + E.msRatio * b.s.ms;
+            const beforeHit = remaining(cannon, E.dash / speed * .30);
+            const damage = YasuoRules.eDamage(b.ranks.E, b.s, K.activeEStacks()) * 100 /
+                (100 + Math.max(0, Stats.mrAfterPen(cannon.mr || 0, b.s, cannon)));
+            if (beforeHit > 0 && beforeHit <= damage && dist(b, cannon) > b.s.range + cannon.r &&
+                brain.dashToward(b, [cannon], cannon, point => tactics.safe(brain, b, point) &&
+                    brain.safeHealStep(b, b.pos, point) && dist(point, cannon) < 280, -Infinity)) {
+                b.mode = 'yasuo-cannon-last-hit';
+                b.dest = b.target = null;
+                return true;
+            }
+        }
         // 20. Wait behind the allied line for a cannon that is about to enter last-hit range.
         if (cannon && front && remaining(cannon, autoAt + .45) > 0 &&
             remaining(cannon, autoAt + .45) <= physical(b, cannon, autoRaw) &&
@@ -137,8 +153,9 @@ export const YasuoRival = {
         const units = foes.filter(e => e.alive && brain.W.visibleTo(e, b.team));
         if (!tornado) units.push(...minions.filter(m => m.hp > 0 && dist(m, b) < Q.range + m.r).slice(0, 8));
         // 30–31. Prefer the intended champion and a line that also clears useful minions.
-        const line = tactics.qLine(b, units, tornado, u => u === target ? 5 : u.isChamp ? 3 : .65);
+        const line = tactics.qLine(b, units, tornado, u => u === target ? 5 : u.isChamp ? 3 + (u.hp < u.maxHp * .35 ? 1.4 : 0) : .65);
         if (!line?.units.includes(target)) return false;
+        if (brain.W.underEnemyTurret(b, b.team)) return false;
         // 29. Leave room for an imminent melee AA unless this Q can finish or hit multiple champions.
         const autoReady = b.lastAttack + 1 / b.s.as - Game.time;
         const qDamage = physical(b, target, YasuoRules.qDamage(b.ranks.Q, b.s));
@@ -146,6 +163,10 @@ export const YasuoRival = {
             shieldedHealth(target) > qDamage && line.units.filter(e => e.isChamp).length === 1) return false;
         // 32. Keep an early tornado for an imminent multi-target opening.
         const other = foes.some(e => e !== target && dist(e, target) < 420 && dist(e, b) < Q.q3Range + 60);
+        const canLunge = isReady(b, 'E') && dist(b, target) <= YasuoRules.E.dash + Q.eqRadius + target.r;
+        if (tornado && canLunge && shieldedHealth(target) > qDamage && line.units.filter(e => e.isChamp).length === 1 &&
+            target.airUntil <= Game.time && dist(b, target) > 600 && RivalCombat.readyEscape(b, target) &&
+            K.qStackUntil - Game.time > .9 && tactics.canCommit(brain, b, target, foes)) return false;
         if (tornado && line.units.filter(e => e.isChamp).length === 1 && other && K.qStackUntil - Game.time > 1.35 &&
             shieldedHealth(target) > qDamage &&
             dist(target, b) > tactics.pokeReach(b, target)) return false;
@@ -160,6 +181,7 @@ export const YasuoRival = {
         if (!isReady(b, 'E') || Mayhem.isRooted(b) || !tactics.canCommit(brain, b, target, foes)) return false;
         const shield = b.mp >= b.s.mp - 1 || Game.shieldTotal(b) > b.maxHp * .06;
         const threats = foes.filter(e => e !== target && dist(e, target) < 680 && e.airUntil <= Game.time);
+        const mobilityBonus = Math.min(2, RivalCombat.augments(b).mobility) * 30;
         // 33. Make a ranged all-in from full Flow or a real opening.
         if (tactics.attackRange(target) > 300 && !shield && b.hp < b.maxHp * .72 &&
             !(b.motion.get(target)?.punishUntil > Game.time)) return false;
@@ -173,20 +195,22 @@ export const YasuoRival = {
             const end = Nav.dashEnd(from, { x: from.x + (unit.x - from.x) * E.dash / length,
                 y: from.y + (unit.y - from.y) * E.dash / length }, E.dash);
             // 36. Do not cross turret range on a dash whose endpoint looks safe.
-            return tactics.safe(brain, b, end) && brain.safeHealStep(b, from, end) ? { unit, end } : null;
+            return tactics.safe(brain, b, end) && brain.safeHealStep(b, from, end) && RivalDefense.landingSafe(brain, b, end) ? { unit, end } : null;
         };
         let pick = null, best = -Infinity;
         const dashSpeed = E.speed + E.msRatio * b.s.ms;
         const targetDistance = dist(b, target);
         const intention = b.rivalDashPlan?.target === target && b.rivalDashPlan.until >= Game.time ? b.rivalDashPlan : null;
+        const expected = predictFarmDamage(candidates.filter(unit => unit.isMinion));
         for (const unit of candidates) {
             const entry = option(b.pos, unit);
             if (!entry) continue;
             const time = dist(b, entry.end) / dashSpeed;
+            if (unit.isMinion && expected(unit, time * .30) <= 0) continue;
             // 37. Predict the opponent's position at the dash contact.
             const predicted = tactics.predict(b, target, time);
             const gain = dist(b, predicted) - dist(entry.end, predicted);
-            if (gain < 92) continue;
+            if (gain < 92 - mobilityBonus * .4) continue;
             // 38–39. Reserve a separate return anchor and validate its landing against nearby champions.
             const exit = minions.filter(m => m !== unit && dist(m, entry.end) <= E.range + m.r &&
                 (brain.laneProj(m) - brain.laneProj(entry.end)) * brain.sign(b) < -155)
@@ -205,7 +229,10 @@ export const YasuoRival = {
                 const advance = dist(entry.end, future) - dist(hop.end, future);
                 if (advance > Math.max(bridgeGain, 125)) { next = anchor; bridgeGain = advance; }
             }
-            const score = gain + bridgeGain * .48 + (eq ? 100 : 0) + (exit ? 45 : 0) +
+            const attackGap = dist(entry.end, predicted) - b.s.range - target.r;
+            const attackAngle = !threats.length && attackGap >= -85 && attackGap <= 35 ? 30 : 0;
+            const score = gain + bridgeGain * .48 + (eq ? 100 : 0) + (exit ? 45 : 0) + (shield || exit ? mobilityBonus : 0) +
+                attackAngle + (unit.type === 'caster' && !threats.length ? 12 : 0) +
                 (unit === intention?.anchor ? 70 : 0) - threats.filter(e => dist(e, entry.end) < 480).length * 105;
             if (score > best) { best = score; pick = { ...entry, exit, eq, next }; }
         }
@@ -233,10 +260,12 @@ export const YasuoRival = {
         // 43–44. Prefer a kill the actual R can secure and preserve time to react to a short knock-up.
         const lethal = physical(b, target, YasuoRules.rDamage(b.ranks.R, b.s)) >= shieldedHealth(target);
         const duration = target.airUntil - Game.time;
-        if (duration < .12 || (reinforcements >= 2 && grouped < 2 && !lethal)) return -Infinity;
+        if (duration < .07 || (reinforcements >= 2 && grouped < 2 && !lethal)) return -Infinity;
         // 45. Favor a landing with living allied follow-up.
         const help = brain.champsOf(b.team).filter(a => a !== b && a.hp > a.maxHp * .40 && dist(a, landing) < 630).length;
-        return grouped * 180 + (lethal ? 150 : 0) + help * 65 - reinforcements * 90 - dist(b, target) * .09;
+        const armorValue = Math.min(20, (target.bonusArmor || 0) * (.12 + (b.s.crit || 0) * .0015));
+        const threat = grouped > 1 ? RivalCombat.priority(b, target) * .20 : 0;
+        return grouped * 180 + (lethal ? 150 : 0) + help * 65 + armorValue + threat - reinforcements * 90 - dist(b, target) * .09;
     },
 
     siegeRisk(brain, b, tower, cover) {
@@ -266,8 +295,25 @@ export const YasuoRival = {
 
     armorItem(brain, b) {
         const opponents = [...brain.list, brain.W.playerUnit].filter(u => u?.team !== b.team && u?.champ);
-        if (opponents.some(u => u.champ.id === 'Soraka')) return '3033';
-        if (opponents.filter(u => u.champ.tags?.includes('Tank') || u.armor >= 125).length >= 2) return '3036';
+        if (opponents.some(u => ['Soraka', 'Vladimir', 'Aatrox', 'DrMundo', 'Mundo'].includes(u.champ.id) ||
+            (Mayhem.statsOf(Mayhem.stateOf(u))?.lifesteal || 0) >= 18)) return '3033';
+        if (opponents.filter(u => u.champ.tags?.includes('Tank') || u.armor >= 125 || u.maxHp >= 3200).length >= 2) return '3036';
         return null;
+    },
+
+    build(brain, b, items) {
+        const opponents = [...brain.list, brain.W.playerUnit].filter(unit => unit?.team !== b.team && unit?.champ);
+        const magic = opponents.filter(unit => unit.champ.tags?.includes('Mage') || unit.champ.id === 'Soraka').length;
+        const physical = opponents.filter(unit => !unit.champ.tags?.includes('Mage') && unit.champ.id !== 'Soraka').length;
+        const critical = opponents.filter(unit => (Mayhem.statsOf(Mayhem.stateOf(unit))?.crit || 0) >= 45 || unit.champ.id === 'Yasuo').length;
+        const boots = items.find(id => ['3006', '3111', '3047'].includes(id)) || this.boots(brain, b);
+        const antiArmor = items.find(id => ['3033', '3036'].includes(id)) || this.armorItem(brain, b);
+        const defense = items.find(id => ['3091', '3156', '3143', '6333'].includes(id)) ||
+            (magic >= 3 ? b.s.bonusAS < YasuoRules.Q.maxBonusAS * .90 ? '3091' : '3156'
+                : physical >= 2 && critical >= 2 ? '3143' : '6333');
+        // Two critical items preserve the existing Yasuo power spike even when the last slots change.
+        const core = ['3184', boots, '3046', '3031'];
+        if (antiArmor) return [...core, antiArmor, '3072', defense];
+        return [...core, '3072', defense, physical >= 2 ? '3153' : '3156'];
     },
 };

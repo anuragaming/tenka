@@ -455,6 +455,7 @@ class LeeSinKit {
                 const at = Game.time;
                 this.lockUntil = at + 10 / 30 + .035;
                 this.cue('eCast', r.castTime, () => this.impactE(rank, at));
+                this.pending.impact = { at: this.pending.at, follow: true, radius: r.E.range, edge: .5 };
             }
         } else {
             this.cue('rCast', r.castTime, () => this.kick(target, rank));
@@ -493,6 +494,7 @@ class LeeSinKit {
         this.W.spawnProjectile({
             x: point.x, y: point.y, vx: Math.cos(direction), vy: Math.sin(direction), h, skin: 'leesin', color: '#b6f1ff',
             range: dist(point, end), speed: r.Q.speed, size: r.Q.width, team: this.a.team, firstCollision: true,
+            source: this.a.unit, spell: 'Q', gapCloser: true,
             canHit: unit => this.validEnemy(unit),
             onHit: unit => {
                 this.spellDamage(unit, r.qDamage(rank, this.s), 'phys', false);

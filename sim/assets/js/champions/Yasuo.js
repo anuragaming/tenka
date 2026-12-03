@@ -1059,6 +1059,7 @@ const KIT = {
         return { x: w.origin.x + w.dir.x * (travel + drift), y: w.origin.y + w.dir.y * (travel + drift) };
     },
     wallHit(at) {
+        if (this.st.rival) window.Bots?.noteWindWallHit?.(this.st);
         this.snd('YasuoWMovingWall_hit', { at });
         this.fx.sprite({ tex: 'Yasuo_W_wind_wispy', x: at.x, y: at.y, terrain: true, h: 100,
             size: 178, dur: .35, color: WIND_CORE, fadeOut: .78 });
