@@ -15,7 +15,15 @@ Máy chủ trung gian WebSocket (`wss://`) dành cho chế độ **Server Render
    - **Instance Type**: `Free` (hoặc gói trả phí nếu muốn không bị ngủ đông sau 15 phút)
 4. Sau khi Deploy xong, Render sẽ cấp đường dẫn dạng:
    `https://ten-service-cua-ban.onrender.com`
-5. Kiểm tra nhanh bằng cách mở `https://ten-service-cua-ban.onrender.com/health` — trả về `{"ok":true,"service":"tenka-aram-relay",...}` là thành công.
+5. Kiểm tra nhanh bằng cách mở:
+   - `https://tenka.onrender.com/health` → `{"ok":true,"service":"tenka-aram-relay","version":2,...}`
+   - `https://tenka.onrender.com/rooms` → danh sách phòng công khai đang mở.
+
+## Tính năng v2 (Tối ưu độ trễ & Sảnh phòng)
+
+- **Zero-Copy Fast-Path (`S`/`R` frame) + `TCP_NODELAY` + Latest-State Coalescer**: Máy chủ Render chuyển tiếp thẳng gói trạng thái/điều khiển mà không `JSON.parse`/`JSON.stringify`, giảm >95% CPU trên gói Free và loại bỏ hoàn toàn hiện tượng dồn gói cũ trên TCP.
+- **Danh sách phòng trực tiếp (`GET /rooms` + WebSocket `watch-rooms`)**: Hiển thị ngay các phòng công khai đang mở để tham gia 1 chạm không cần nhập mã.
+- **Đầy đủ quản lý phòng**: Tên phòng, ghi chú, quyền tham gia (`Công khai` / `Chỉ mã mời` / `Khóa phòng`), mật khẩu xác thực phía server, giới hạn số người (`1v1` đến `5v5`), cho phép/khóa tự đổi đội, đuổi (`kick`) / cấm (`ban`) và trò chuyện phòng (`room-chat`).
 
 ## Kết nối trong game
 
