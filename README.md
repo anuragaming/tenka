@@ -16,14 +16,15 @@ Máy chủ trung gian WebSocket (`wss://`) dành cho chế độ **Server Render
 4. Sau khi Deploy xong, Render sẽ cấp đường dẫn dạng:
    `https://ten-service-cua-ban.onrender.com`
 5. Kiểm tra nhanh bằng cách mở:
-   - `https://tenka.onrender.com/health` → `{"ok":true,"service":"tenka-aram-relay","version":2,...}`
+   - `https://tenka.onrender.com/health` → `{"ok":true,"service":"tenka-aram-dedicated","version":3,"serverAuth":true,...}`
    - `https://tenka.onrender.com/rooms` → danh sách phòng công khai đang mở.
 
-## Tính năng v2 (Tối ưu độ trễ & Sảnh phòng)
+## Kiến trúc Dedicated Server v3 (Server chịu 100% trách nhiệm trận đấu)
 
-- **Zero-Copy Fast-Path (`S`/`R` frame) + `TCP_NODELAY` + Latest-State Coalescer**: Máy chủ Render chuyển tiếp thẳng gói trạng thái/điều khiển mà không `JSON.parse`/`JSON.stringify`, giảm >95% CPU trên gói Free và loại bỏ hoàn toàn hiện tượng dồn gói cũ trên TCP.
-- **Danh sách phòng trực tiếp (`GET /rooms` + WebSocket `watch-rooms`)**: Hiển thị ngay các phòng công khai đang mở để tham gia 1 chạm không cần nhập mã.
-- **Đầy đủ quản lý phòng**: Tên phòng, ghi chú, quyền tham gia (`Công khai` / `Chỉ mã mời` / `Khóa phòng`), mật khẩu xác thực phía server, giới hạn số người (`1v1` đến `5v5`), cho phép/khóa tự đổi đội, đuổi (`kick`) / cấm (`ban`) và trò chuyện phòng (`room-chat`).
+- **Chủ phòng = Khách (100% bình đẳng):** Toàn bộ mô phỏng vật lý, di chuyển NavGrid, 4 tướng (Yasuo, Soraka, LeBlanc, Lee Sin), 200+ lõi ARAM: Hỗn Loạn, lính, trụ, cửa hàng, sát thương, kết quả thắng/thua đều chạy trực tiếp trên **Server Render (`relay-server/sim/DedicatedMatch.js`)** ở nhịp **25 Hz** trong sandbox cô lập cho từng phòng.
+- **Giảm một nửa độ trễ cho Khách:** Cả Chủ phòng lẫn Khách đều gửi thao tác trực tiếp lên Render (**1 hop duy nhất**) và nhận snapshot trực tiếp từ Render — không còn tình trạng Chủ phòng 0 ms còn Khách chịu 2 hop qua máy Chủ phòng hay bị ảnh hưởng khi Chủ phòng đổi tab / rớt mạng!
+- **Đóng gói tự chứa (`relay-server/sim/`):** Chứa sẵn mã mô phỏng + dữ liệu nhẹ (~4.3 MB, không kèm texture/mapgeo/audio). Khi cập nhật game trên máy, chạy `php relay-server/sync-sim.php` rồi push `relay-server/` lên GitHub để Render tự deploy.
+- **Đầy đủ quản lý phòng & sảnh:** Danh sách phòng trực tiếp (`GET /rooms` + `watch-rooms`), tạo/cấu hình phòng, quyền tham gia (`Công khai` / `Chỉ mã mời` / `Khóa`), mật khẩu xác thực phía server, giới hạn số người (`1v1` đến `5v5`), đuổi (`kick`) / cấm (`ban`), tự chuyển quyền chủ phòng khi rời sảnh, và chat phòng có lưu lịch sử.
 
 ## Kết nối trong game
 
