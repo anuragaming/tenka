@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs><linearGradient id="fg" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#eaf4fa"/><stop offset="50%" stop-color="#b4ccd9"/><stop offset="100%" stop-color="#7c98a8"/></linearGradient></defs>
+  <polygon points="64,10 110,36 110,92 64,118 18,92 18,36" fill="none" stroke="#3a4d57" stroke-width="11" stroke-linejoin="round"/>
+  <ellipse cx="46" cy="46" rx="18" ry="11" transform="rotate(-45 46 46)" fill="none" stroke="url(#fg)" stroke-width="9"/><ellipse cx="82" cy="82" rx="18" ry="11" transform="rotate(-45 82 82)" fill="none" stroke="url(#fg)" stroke-width="9"/><line x1="54" y1="54" x2="74" y2="74" stroke="url(#fg)" stroke-width="9" stroke-linecap="round"/>
+</svg>
