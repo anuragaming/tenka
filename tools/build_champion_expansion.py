@@ -38,6 +38,7 @@ MODELS = [
 ]
 # Existing mode-2 assets were sealed with the original checked-in bundle key.
 ASSET_BASE_HASH = bytes.fromhex("66afef573288d9f2bd6f76f0738852cb8847bedc466ba4873b4045ffb6429432")
+ASSET_BIN_KEY = (0x39E52316, 0x96BB060A, 0xC4460AC8, 0x679A9B97)
 
 
 def js_strings_and_constants(source):
@@ -114,7 +115,17 @@ def seal(part, master, tag):
 
 def update_loader_hash(source, digest):
     replacement = "const _BH = new Uint8Array([" + ",".join(map(str, digest)) + "]);"
-    return re.sub(r"const _BH = new Uint8Array\(\[[^]]+\]\);", replacement, source, count=1)
+    source = re.sub(r"const _BH = new Uint8Array\(\[[^]]+\]\);", replacement, source, count=1)
+    key_line = "const " + ",".join(f"_K{i}=0x{value:08x}" for i, value in enumerate(ASSET_BIN_KEY)) + ";"
+    source, count = re.subn(
+        r"(?:const _MKV = new DataView\(_MK\.buffer\);\s*)?const _K0=.*?;",
+        key_line,
+        source,
+        count=1,
+    )
+    if count != 1:
+        raise ValueError("Could not preserve the original mode-1 asset key")
+    return source
 
 
 def main():

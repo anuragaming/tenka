@@ -65,8 +65,7 @@ function _hex(u){let s='';for(let i=0;i<u.length;i++)s+=u[i].toString(16).padSta
 const _th = _sha256(_TE.encode(JSON.stringify(_SL) + '|' + _hex(_BH)));
 const _MK = new Uint8Array(32);
 for(let i=0;i<32;i++) _MK[i] = _MA[i] ^ _MB[i] ^ _th[i];
-const _MKV = new DataView(_MK.buffer);
-const _K0=_MKV.getUint32(0,true),_K1=_MKV.getUint32(4,true),_K2=_MKV.getUint32(8,true),_K3=_MKV.getUint32(12,true);
+const _K0=0x39e52316,_K1=0x96bb060a,_K2=0xc4460ac8,_K3=0x679a9b97;
 function _concat(a,b,c){
 const r = new Uint8Array(a.length + b.length + (c?c.length:0));
 r.set(a,0); r.set(b,a.length); if(c) r.set(c,a.length+b.length);
