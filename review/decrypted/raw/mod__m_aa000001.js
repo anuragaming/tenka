@@ -40,6 +40,7 @@ class HeroKit {
     this.currentAction = null;
     this.effects = new Set();
     this.projectiles = new Set();
+    this.dash = null;
     this.attack = null;
     this.poseUntil = 0;
     this.nextIdleAt = 0;
@@ -452,7 +453,6 @@ class HeroKit {
   clone() { return null; }
   controlClone() { return false; }
   speedBonus() { return this.speedUntil > Game.time ? (this.profile.speedBonus || 0) : 0; }
-  dash() { return null; }
   eTarget() { return null; }
   wallContact() { return false; }
   wallHit() { return false; }

@@ -17,9 +17,13 @@ def dec(i):
     return bytes([c ^ ((0xb2 + k * 7) & 255) for k, c in enumerate(b)]).decode()
 
 SL = [dec(i) for i in range(0xd2, 0xd2 + 22)]
-BH = bytes([102,175,239,87,50,136,217,242,189,111,118,240,115,136,82,203,136,71,190,220,70,107,164,135,59,64,69,255,182,66,148,50])
-MA = bytes([192,133,212,8,60,229,29,122,170,89,88,31,208,136,61,107,121,145,126,206,116,25,214,103,152,163,252,0,250,31,141,175])
-MB = bytes([92,225,226,123,202,72,80,217,130,189,151,97,42,108,203,145,151,245,44,130,250,37,86,4,170,46,190,155,180,19,121,63])
+def loader_bytes(name):
+    match = re.search(rf'const _{name} = new Uint8Array\(\[([^]]+)\]\);', src)
+    if not match:
+        raise ValueError(f'missing _{name} in loader')
+    return bytes(int(value.strip()) for value in match.group(1).split(','))
+
+BH, MA, MB = (loader_bytes(name) for name in ('BH', 'MA', 'MB'))
 
 th = hashlib.sha256((json.dumps(SL, separators=(',', ':')) + '|' + BH.hex()).encode()).digest()
 MK = bytes(a ^ b ^ c for a, b, c in zip(MA, MB, th))
