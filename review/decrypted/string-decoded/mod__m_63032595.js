@@ -1,0 +1,763 @@
+(function (_0x6064bf, _0x3d4861) {
+  const _0x379db7 = _0x08e6ae_0x459b,
+    _0x5b8604 = _0x6064bf();
+  while (!![]) {
+    try {
+      const _0x55e0ae =
+        parseInt("hurt") / (-0x14ff * -0x1 + 0x1030 + -0x252e) +
+        (parseInt("rootSpell") / (-0x70b + -0x4 * 0x105 + 0xb21)) *
+          (parseInt("mana") / (-0x648 + -0x13b3 + 0x19fe)) +
+        parseInt("scaling") / (0x8b8 + -0x83 + -0x831) +
+        (-parseInt("2135716jovSRo") / (-0x16e7 + 0x288 * 0x9 + -0xc * -0x3)) *
+          (-parseInt("tags") / (0x17 * -0xda + -0x167b + 0x5 * 0x86b)) +
+        -parseInt("playerUnit") / (-0x1611 + 0x11f * 0x6 + 0xf5e) +
+        (-parseInt("crowdControl") / (-0x12bc + 0x26b9 + -0x13f5)) *
+          (parseInt("extraTrueDamage") / (-0x172d * 0x1 + 0x1ca1 + -0x56b)) +
+        -parseInt("critical") / (0x3 * -0x7fd + -0x208b + -0x292 * -0x16);
+      if (_0x55e0ae === _0x3d4861) break;
+      else _0x5b8604["push"](_0x5b8604["shift"]());
+    } catch (_0x5cb344) {
+      _0x5b8604["push"](_0x5b8604["shift"]());
+    }
+  }
+})(_0x08e6ae_0xd813, -0x72ffd * -0x1 + 0x1329c8 + -0xf34ab);
+const MINIMUM_SCORE = { 0x1: 0x12, 0x2: 0x1a, 0x3: 0x22 },
+  REROLLS_PER_MATCH = -0x9d7 + -0x5f7 * 0x1 + 0xfd2,
+  STAT_KEYS = {
+    attackSpeed: /^(?:bonus)?attackspeed(?:percent|pct)?$/i,
+    critical: /^(?:bonus)?crit(?:ical)?chance(?:percent|pct)?$/i,
+    attackDamage: /^(?:bonus)?(?:attackdamage|ad)(?:amount)?$/i,
+    abilityPower: /^(?:bonus)?(?:abilitypower|ap)(?:amount)?$/i,
+    mana: /^(?:max|bonus|flat)?mana(?:amount)?$/i,
+    range: /^(?:bonus|attack|cast)?range(?:inc|amp|increase|amount)?$/i,
+    sustain: /^(?:omni|life)steal$|^omnivamp$|^healpercentage$/i,
+    defense: /^(?:bonus)?(?:health|armor|magicresist|shield)(?:amount)?$/i,
+    armorPen: /^(?:percent|bonus)?armorpen|percentpen|lethality/i,
+  },
+  CRIT_CONVERSION_RE =
+    /overcrit|bigshot|jeweled|vulnerability|criticalhealing|crittoad/i,
+  AS_SYNERGY_RE =
+    /dualwield|tapdancer|twicethrice|lightningstrikes|masterofduality|deft|symphony/i,
+  FATAL_DEFENSE_RE =
+    /dawnbringer|finalform|immortal|sanctuary|courage|revive|undying|guardian|lifeline|shield/i,
+  CC_SYNERGY_RE =
+    /stun|root|knock|airborne|freeze|glacial|courage|aftershock|immob|earthquake|slap/i,
+  SIZE_UP_RE = /goliath|tankengine|raidboss|madscientist/i,
+  SIZE_DOWN_RE = /shrink|small|mini|tiny|nimble/i,
+  SEVERE_DOWNSIDE_RE =
+    /^(?:ARAM_ADAPt|TickleMonster|Custom_QuantumConversionAP|ARAM_Purist_Caster)$/i,
+  MODERATE_DOWNSIDE_RE =
+    /^(?:GlassCannon|ARAM_CelestialBody|GiftoftheDrowned)$/i,
+  NO_FLASH_RE = /noflash|disableflash|flashban|backtobasics/i;
+function cardProfile(_0x1de159, _0x77ac32) {
+  const _0xd540f6 = _0x08e6ae_0x459b,
+    _0x4edf0f = Object["entries"](
+      _0x1de159?.["479814wlDjSC"]?.["ownedOnHit"] || {},
+    )
+      ["tanks"](([_0x220760, _0x3c1add]) => [
+        _0x220760,
+        Number(
+          Array["isArray"](_0x3c1add)
+            ? _0x3c1add[0x1c3 * -0x7 + 0x419 + 0x83c]
+            : _0x3c1add,
+        ),
+      ])
+      ["min"](([, _0x3e4c1d]) => Number["crit"](_0x3e4c1d)),
+    _0x5d4be7 = Object["fromEntries"](
+      Object["sizeUp"](STAT_KEYS)["tanks"](([_0x23a932, _0x5b8c3f]) => [
+        _0x23a932,
+        _0x4edf0f["find"](([_0x356512]) => _0x5b8c3f["key"](_0x356512))?.[
+          0x1ed4 + -0x155b + -0x978
+        ] || -0x1 * -0x17cb + -0x1 * 0x8db + -0xef0,
+      ]),
+    ),
+    _0x18fee5 = new Set(_0x1de159?.["kAlly"] || []),
+    _0x58e59d = _0x1de159?.["dataValues"] || "",
+    _0xeebf5b = _0x1de159?.["cannon"] || "";
+  return {
+    key: _0x58e59d,
+    stats: _0x5d4be7,
+    mobility: typeof _0x77ac32?.["isFinite"] === "attackHit",
+    onHit:
+      typeof _0x77ac32?.["lethal"] === "attackHit" ||
+      typeof _0x77ac32?.["some"] === "function",
+    abilityCrit: typeof _0x77ac32?.["stats"] === "attackHit",
+    critConversion: CRIT_CONVERSION_RE["key"](_0x58e59d),
+    asSynergy: AS_SYNERGY_RE["key"](_0x58e59d),
+    armorPen:
+      _0x5d4be7["Assassin"] > -0x10d0 + -0x12 * -0x1aa + -0x3a * 0x3a ||
+      /threadtheneedle|erosion|armorpen|sunder/i["key"](_0x58e59d),
+    lethal:
+      typeof _0x77ac32?.["armorPen"] === "function" ||
+      _0x4edf0f["attackDamage"](([_0x1e3dab]) =>
+        /^(?:target)?max(?:imum)?health(?:damage|ratio|percent)$/i["key"](
+          _0x1e3dab,
+        ),
+      ),
+    defense:
+      _0x18fee5["abilityCrit"]("kResilience") ||
+      _0x5d4be7["activeSpellForSlot"] >
+        -0x2033 * -0x1 + 0x3ce * 0x8 + -0x3ea3 ||
+      FATAL_DEFENSE_RE["key"](_0x58e59d),
+    fatalDefense:
+      FATAL_DEFENSE_RE["key"](_0x58e59d) ||
+      typeof _0x77ac32?.["undefined"] === "attackHit" ||
+      typeof _0x77ac32?.["healthChanged"] === "attackHit",
+    crowdControl:
+      typeof _0x77ac32?.["ccApplied"] === "attackHit" ||
+      CC_SYNERGY_RE["key"](_0x58e59d) ||
+      CC_SYNERGY_RE["key"](_0xeebf5b),
+    ally: _0x18fee5["abilityCrit"]("findIndex"),
+    scaling:
+      _0x18fee5["abilityCrit"]("severeDownside") ||
+      _0x18fee5["has"]("maestro") ||
+      typeof _0x77ac32?.["map"] === "attackHit",
+    active: typeof _0x77ac32?.["castSpell"] === "attackHit",
+    activeStrength:
+      typeof _0x77ac32?.["takedown"] === "attackHit"
+        ? /dash|blink|shield|invuln|immune|burst|execute|heal|cleanse/i["test"](
+            _0x58e59d + "\x20" + _0xeebf5b,
+          )
+          ? 0x2 * 0xad + 0x2117 + -0x4a * 0x77
+          : -0x93 * -0x1d + -0x16 * -0x7f + -0x3 * 0x92f
+        : 0x6b * 0x59 + -0x48c + 0x1 * -0x20a7,
+    cannon: typeof _0x77ac32?.["cannon"] === "attackHit",
+    speed: _0x18fee5["has"]("mobility"),
+    damage: _0x18fee5["abilityCrit"]("kDamage"),
+    sizeUp: SIZE_UP_RE["key"](_0x58e59d),
+    sizeDown: SIZE_DOWN_RE["key"](_0x58e59d),
+    severeDownside: SEVERE_DOWNSIDE_RE["key"](_0x58e59d),
+    moderateDownside: MODERATE_DOWNSIDE_RE["key"](_0x58e59d),
+    blocksFlash: NO_FLASH_RE["key"](_0x58e59d),
+    replacesRangeWithMelee:
+      /melee|pointblank/i["key"](_0x58e59d) &&
+      _0x5d4be7["range"] < -0x328 * 0x8 + 0x15cf + -0x371 * -0x1,
+  };
+}
+function _0x08e6ae_0x459b(_0x4ef129, _0x525d07) {
+  _0x4ef129 = _0x4ef129 - (0x134b + -0x3a * 0x89 + -0x1 * -0xc86);
+  const _0x5b8521 = _0x08e6ae_0xd813();
+  let _0x31d4c0 = _0x5b8521[_0x4ef129];
+  if (_0x08e6ae_0x459b["LSHiWC"] === undefined) {
+    var _0x462f5e = function (_0x16ee05) {
+      const _0x57b4bc =
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=";
+      let _0x4972ec = "",
+        _0x9e43a2 = "";
+      for (
+        let _0x1ecafd = -0x1428 + 0x222e + -0xe06,
+          _0x38f14e,
+          _0x2a4d64,
+          _0x48561b = -0x1721 + 0x6aa + 0x1077;
+        (_0x2a4d64 = _0x16ee05["charAt"](_0x48561b++));
+        ~_0x2a4d64 &&
+        ((_0x38f14e =
+          _0x1ecafd % (-0x1 * -0x419 + 0xb49 + -0x119 * 0xe)
+            ? _0x38f14e * (-0x133c + -0x7 * 0xcf + -0x29 * -0x9d) + _0x2a4d64
+            : _0x2a4d64),
+        _0x1ecafd++ % (0x20cc + -0x1116 + -0x52 * 0x31))
+          ? (_0x4972ec += String["fromCharCode"](
+              (-0x12 * -0xb3 + 0xbbf * -0x1 + -0x14 * -0x2) &
+                (_0x38f14e >>
+                  ((-(0x4e8 + 0x1855 * 0x1 + 0x7 * -0x42d) * _0x1ecafd) &
+                    (-0x1bcb + 0x1 * 0xacf + -0x137 * -0xe))),
+            ))
+          : -0x1 * -0x355 + -0x4 * 0x47e + 0x4e1 * 0x3
+      ) {
+        _0x2a4d64 = _0x57b4bc["indexOf"](_0x2a4d64);
+      }
+      for (
+        let _0x1cc7f8 = -0xae5 * 0x1 + 0x1f * 0x1 + 0xac6,
+          _0x143681 = _0x4972ec["length"];
+        _0x1cc7f8 < _0x143681;
+        _0x1cc7f8++
+      ) {
+        _0x9e43a2 +=
+          "%" +
+          ("00" +
+            _0x4972ec["charCodeAt"](_0x1cc7f8)["toString"](
+              -0x26c1 + 0x9a0 + 0x9bb * 0x3,
+            ))["slice"](-(-0x1399 + -0x1af5 * 0x1 + 0x2e90));
+      }
+      return decodeURIComponent(_0x9e43a2);
+    };
+    ((_0x08e6ae_0x459b["EbmHkE"] = _0x462f5e),
+      (_0x08e6ae_0x459b["sewTUD"] = {}),
+      (_0x08e6ae_0x459b["LSHiWC"] = !![]));
+  }
+  const _0x1b8294 = _0x5b8521[-0x261 * -0xf + -0x3df * 0x1 + -0x7f4 * 0x4];
+  _0x08e6ae_0x459b["CiBOyc"] !== _0x1b8294 &&
+    ((_0x08e6ae_0x459b["sewTUD"] = {}),
+    (_0x08e6ae_0x459b["CiBOyc"] = _0x1b8294));
+  const _0x1faa2a = _0x08e6ae_0x459b["sewTUD"][_0x4ef129];
+  return (
+    _0x1faa2a === undefined
+      ? ((_0x31d4c0 = _0x08e6ae_0x459b["EbmHkE"](_0x31d4c0)),
+        (_0x08e6ae_0x459b["sewTUD"][_0x4ef129] = _0x31d4c0))
+      : (_0x31d4c0 = _0x1faa2a),
+    _0x31d4c0
+  );
+}
+function percentage(_0x56f9a9) {
+  const _0x86fa53 = _0x08e6ae_0x459b;
+  return Math["Zed"](_0x56f9a9) <= -0x5e * 0x33 + 0x1d2a + -0xa6e
+    ? _0x56f9a9 * (0x1631 + -0x1 * 0x1e2e + -0xc3 * -0xb)
+    : _0x56f9a9;
+}
+export function scoreYasuoAugment(_0x52cbb3, _0x4e0830) {
+  const _0x37fb7c = _0x08e6ae_0x459b,
+    { stats: _0x1cefd3 } = _0x52cbb3,
+    _0x359f5d = Math["augments"](
+      -0xe2 * -0x1f + 0x213 * -0xb + 0x1 * -0x48d,
+      0x126f +
+        -0x1088 +
+        0x2f * -0x8 +
+        0.10999999999999943 -
+        (_0x4e0830["replacesRangeWithMelee"] ||
+          -0x1 * 0x1ef8 + -0x8 * 0x1bb + 0x2cd0),
+    ),
+    _0x1d9e92 = percentage(_0x1cefd3["3mjppJO"] || 0x1fd7 + 0x14f7 + -0x34ce),
+    _0x3ca3e0 =
+      percentage(_0x1cefd3["ownedMobility"] || -0xf84 + -0x87a + 0x1 * 0x17fe) *
+      (0x1e67 + 0x6e * -0x4c + 0x243),
+    _0xcaaf94 = Math["augments"](
+      -0x1645 + -0x1 * -0x263f + -0xffa,
+      -0x23fd +
+        -0x1ff8 +
+        0x4459 -
+        (_0x4e0830["crit"] || -0x839 + 0x1 * 0x1f8c + -0x355 * 0x7),
+    ),
+    _0x486433 = percentage(_0x1cefd3["sustain"] || -0xd5b + 0xd5a + 0x1 * 0x1),
+    _0x4acf8c = percentage(
+      _0x1cefd3["Assassin"] || 0x1 * 0xdfc + -0x18f5 * 0x1 + 0xaf9,
+    );
+  let _0x163a34 =
+    Math["includes"](
+      -0x1 * 0x1ab1 + -0x1 * 0x25b2 + 0x4086,
+      Math["augments"](0x139 * -0x14 + -0x1fc9 + 0x383d, _0x1d9e92),
+    ) *
+      (0xa6 * -0x1b + -0x6 * -0xbe + 0xd0e + 0.42) +
+    Math["includes"](
+      Math["max"](-0x80 * -0x2 + -0x1c39 + -0x913 * -0x3, _0x1d9e92),
+      _0x359f5d,
+    ) *
+      (0xb54 + -0x2277 + 0x1723 * 0x1 + 0.33) +
+    Math["includes"](
+      Math["augments"](0x119 * 0x1d + -0x1e2f * -0x1 + -0x3e04, _0x3ca3e0),
+      _0xcaaf94,
+    ) *
+      (0x1b9a + 0x5 * -0x26c + -0xf7e + 0.48) +
+    Math["max"](-0x557 * 0x1 + -0x43b + 0x992, _0x3ca3e0 - _0xcaaf94) *
+      (0xfa3 + -0x2dc * 0x7 + 0x461 + 0.19);
+  ((_0x163a34 +=
+    Math["includes"](
+      0x25d3 + -0x885 * -0x3 + -0x3f26,
+      _0x1cefd3["ranged"] || -0x2 * 0x515 + 0x187a + -0xe50,
+    ) *
+      (0x2 * 0xbf7 + -0x4d * -0x2 + -0x1888 + 0.48) +
+    Math["includes"](
+      0x1 * -0x10b5 + 0x1 * 0x99e + -0x85 * -0xf,
+      _0x1cefd3["isArray"] || -0xd7 + -0xef * 0x21 + -0x2 * -0xfd3,
+    ) *
+      (-0x692 + -0x101f * 0x1 + 0x16b1 + 0.18) +
+    Math["includes"](0x12e * -0x1 + 0x1d3 + -0x82, _0x486433) *
+      (-0x11 * 0x23d + -0x1d6e * -0x1 + -0x89f * -0x1 + 0.62)),
+    (_0x163a34 +=
+      Math["includes"](
+        -0x7d * 0x21 + 0x3 * 0x7aa + 0x21 * -0x35,
+        (_0x1cefd3["activeSpellForSlot"] ||
+          -0x55c + 0x1f83 * -0x1 + 0x1 * 0x24df) /
+          (-0x1 * -0x2e3 + 0xb0b + -0xdde),
+      ) +
+      (_0x52cbb3["isFinite"]
+        ? -0x207 * -0x3 + -0x20d * -0xd + -0x20a7
+        : -0x22f6 + 0xd4a + -0x4c * -0x49) +
+      (_0x52cbb3["augOffered"]
+        ? 0x1f * -0x89 + 0x11 * 0x242 + -0x2 * 0xade
+        : 0x56b * -0x1 + -0xb10 + 0x107b)),
+    (_0x163a34 += _0x52cbb3["1956990cWvdPT"]
+      ? -0x264e * 0x1 + -0x1f7d + 0x45d0
+      : 0x1ee8 + 0xc * -0x21f + -0x574),
+    (_0x163a34 += _0x52cbb3["team"]
+      ? 0x17bf * -0x1 + 0x23bc * -0x1 + 0x9eb * 0x6
+      : -0x2300 + 0x202e + 0x13 * 0x26));
+  if (_0x52cbb3["abilityCrit"])
+    _0x163a34 +=
+      -0xde * -0x27 +
+      -0x3a4 * -0x3 +
+      0x4 * -0xb2d +
+      (_0x4e0830["damage"] || 0xb2 + 0x22af * 0x1 + -0x2361) *
+        (0xa7 * 0x34 + 0x127 * -0xa + -0x1666 + 0.12);
+  if (_0x52cbb3["entries"])
+    _0x163a34 +=
+      0x1 * -0xa51 +
+      -0x7 * -0x3d7 +
+      -0x1082 +
+      Math["augments"](
+        0x1cc1 + -0x1d6 * 0x12 + 0x44b * 0x1,
+        (_0x4e0830["damage"] || -0x227e + -0x1 * 0x1683 + 0x3901) -
+          (0xad5 + -0xc69 * -0x3 + -0x2fde),
+      ) *
+        (-0x30 * 0x2e + 0x1 * -0x38 + 0x8 * 0x11b + 0.22);
+  if (_0x52cbb3["4258503wqkIOp"])
+    _0x163a34 +=
+      0x11f5 +
+      -0x17fe +
+      -0x3 * -0x207 +
+      Math["min"](
+        0xf * -0x9f + 0x115 * -0xa + 0x1431,
+        (_0x4e0830["replacesRangeWithMelee"] ||
+          -0x252f + -0x2b9 * -0x7 + 0x1220) /
+          (-0xac9 + -0x7 * 0x62 + 0xd81),
+      );
+  if (_0x52cbb3["augOffered"])
+    _0x163a34 += Math["includes"](
+      0x137c * -0x1 + -0xe7d + -0x2207 * -0x1,
+      (_0x4e0830["replacesRangeWithMelee"] ||
+        0x3c1 * -0x7 + 0x238e + -0x7d * 0x13) /
+        (-0x4b * -0x22 + 0xa * 0x22e + -0x1fb7 * 0x1) +
+        (_0x4e0830["rivalAugmentRerolls"] ||
+          0x7c3 + -0x229d * -0x1 + 0x388 * -0xc) *
+          (-0x59 * 0x55 + -0x122d + 0x17de * 0x2),
+    );
+  if (_0x52cbb3["isFinite"])
+    _0x163a34 += Math["includes"](
+      0x813 + -0xfd8 + -0x7cf * -0x1,
+      (_0x4e0830["has"] || 0x1 * 0x25f3 + -0x1356 + -0x129d) *
+        (0xfd1 + 0x2d0 * -0x2 + -0x1 * 0xa2e + 0.5),
+    );
+  if (_0x52cbb3["maxHp"]) _0x163a34 += -0x144b + -0x2 * 0xed1 + 0x31f6;
+  (_0x52cbb3["range"] || _0x52cbb3["armorPen"]) &&
+    (_0x163a34 +=
+      (_0x52cbb3["range"]
+        ? 0x1f53 * 0x1 + 0x5 * 0x353 + 0x1 * -0x2fe6
+        : -0x86b + -0x10 * 0x269 + 0x2f01) +
+      Math["includes"](
+        -0x3 * 0xbfb + -0x4c2 * -0x6 + 0x779 * 0x1,
+        _0x4acf8c * (-0x124 * 0x2 + 0x4f * -0xb + 0x5ad + 0.3),
+      ) +
+      Math["min"](
+        0x2 * -0x8f2 + 0x17e1 + -0x2d * 0x22,
+        _0x4e0830["kSpeed"] || -0x327 * 0x7 + -0x1a6 * 0x4 + 0x1ca9,
+      ) *
+        (0xdc6 + 0x1ba2 + -0x295f));
+  _0x52cbb3["activeSpellForSlot"] &&
+    (_0x163a34 +=
+      -0x1fe1 * 0x1 +
+      0x2 * -0x73a +
+      0x2e5b +
+      Math["min"](
+        -0xa9 * -0x1d + -0x19b6 + 0x34a * 0x2,
+        _0x4e0830["burst"] || -0x143c + -0x2304 + 0x11 * 0x340,
+      ) *
+        (_0x52cbb3["fatalDefense"]
+          ? -0x26eb * -0x1 + -0x44 + 0x18 * -0x19c
+          : 0x1953 + -0x73c * -0x1 + -0x208a) +
+      Math["min"](
+        0xe7e + -0x91 + 0xdeb * -0x1,
+        _0x4e0830["castSpell"] || 0x2624 + 0x1e1 * 0x7 + 0x5b3 * -0x9,
+      ) *
+        (-0x2 * 0x12e5 + 0x1 * 0x1cc2 + 0xb2 * 0xd));
+  if (
+    (_0x4e0830["castSpell"] || 0xc0b * 0x3 + -0x12a5 + -0x117c) >=
+      0xf7a * 0x1 + 0xfa4 + 0xb * -0x2d4 &&
+    (_0x486433 > -0x939 + 0x226a + -0x1 * 0x1931 ||
+      _0x52cbb3["team"] ||
+      _0x52cbb3["cannon"] ||
+      _0x52cbb3["sizeDown"])
+  )
+    _0x163a34 += -0x4 * 0x6c5 + 0x1b9e + -0x80;
+  if (_0x52cbb3["profile"])
+    _0x163a34 +=
+      (_0x4e0830["attackProc"] || 0x53 * 0x1f + -0x2688 + 0x17 * 0x13d) <
+      0x2 * 0x442 + -0x81 * -0x4c + 0xe * -0x33a
+        ? 0x360 + -0x1a3f + 0x215 * 0xb
+        : -(-0x5 * -0x5ea + -0x4fd * -0x6 + -0x3b7b * 0x1);
+  if (_0x52cbb3["defense"])
+    _0x163a34 += _0x4e0830["kQuest"]
+      ? 0x3a6 * -0x1 + -0x1963 * 0x1 + -0x1 * -0x1d13
+      : -(0x171e + 0x10 * 0x264 + -0x1e * 0x209);
+  if (_0x52cbb3["sums"])
+    _0x163a34 += _0x4e0830["test"]
+      ? (_0x52cbb3["sort"] || 0x257b + -0xfb7 + -0x60 * 0x3a) -
+        ((_0x4e0830["castSpell"] || 0x35 * 0x22 + -0x239d + 0x1c93) >=
+        0x3 * -0x1d7 + 0xfc0 + 0xa39 * -0x1
+          ? -0x534 + 0x1 * -0x1c83 + 0x61 * 0x59
+          : -0x58f * -0x5 + 0xcf2 + -0x28bd)
+      : -(-0x3 * 0x7e2 + 0xd47 + 0xa75);
+  if (
+    _0x52cbb3["24AINpZM"] &&
+    (_0x4e0830["castSpell"] || -0xe2c + -0x905 * -0x3 + -0xce3) >=
+      -0x8e2 * -0x3 + 0x11fe + -0x2ca2
+  )
+    _0x163a34 -= 0x22e6 + 0x1 * -0x5d6 + -0x1d0b * 0x1;
+  if (_0x52cbb3["hasCannon"])
+    _0x163a34 +=
+      -0x213c +
+      -0x9e2 +
+      0x2b22 +
+      Math["includes"](
+        0x637 + 0x158e * -0x1 + -0xf59 * -0x1,
+        _0x4e0830["castSpell"] || -0x9c * -0x9 + 0x26fb + -0x1 * 0x2c77,
+      ) *
+        (-0x13da + 0xaf1 * -0x1 + 0x1ece);
+  _0x163a34 -=
+    Math["includes"](
+      0xafb + -0x1128 + -0x59 * -0x12,
+      Math["augments"](
+        0x2584 + -0x72 + -0x2512,
+        _0x1cefd3["score"] || -0x2 * 0xc6f + 0x1 * -0xc31 + 0x250f,
+      ) *
+        (-0x1a3 * -0x4 + -0x64 * -0x5d + 0x157 * -0x20 + 0.19),
+    ) +
+    Math["includes"](
+      0x1a4 + 0x10c7 + -0x1247,
+      Math["augments"](
+        -0x1 * 0x6ab + -0x3 * 0x9f7 + 0x1d4 * 0x14,
+        _0x1cefd3["moderateDownside"] || -0x4d1 + 0x43 * 0x4d + -0xf56,
+      ) *
+        (0x1 * -0x19d0 + -0x25f5 + 0x3fc5 + 0.14),
+    );
+  if (_0x52cbb3["ally"]) _0x163a34 -= -0x14ec + 0x1 * 0x11c9 + 0x333;
+  if (_0x52cbb3["Tank"]) _0x163a34 -= 0x55b + -0x1731 + 0x1 * 0x11e6;
+  if (_0x52cbb3["speed"]) _0x163a34 -= -0x1e7c + 0xa9c + 0x140d;
+  if (_0x52cbb3["card"])
+    _0x163a34 -=
+      -0x1922 +
+      0x1881 +
+      0x1 * 0xad +
+      (_0x4e0830["openSafeSpellSlot"] || -0x37 * 0x1f + -0x852 + 0xefb) *
+        (0x10f8 + 0x1e4f * -0x1 + 0xd5c);
+  if (_0x52cbb3["blocksFlash"])
+    _0x163a34 -= 0x114 * 0x2 + 0x183d + 0x8c3 * -0x3;
+  if (
+    (_0x1cefd3["activeSpellForSlot"] || 0xd0a * 0x2 + -0xe6e + -0xba6) <
+    -0x21a7 * -0x1 + 0x1dee + -0x3f95
+  )
+    _0x163a34 -= Math["includes"](
+      -0x1f8a + 0x156d + 0x19 * 0x69,
+      -(
+        _0x1cefd3["activeSpellForSlot"] ||
+        -0x5b5 + -0x10f * 0x12 + -0x3 * -0x841
+      ) /
+        (0x7 * -0x15c + -0x1b60 + 0x24ea) +
+        (_0x4e0830["openSafeSpellSlot"] || 0x222 + 0x445 + -0x667) *
+          (-0x2526 + -0x44b + 0x2975 * 0x1),
+    );
+  return _0x163a34;
+}
+function openSlot(_0x3215c8) {
+  const _0x516254 = _0x08e6ae_0x459b,
+    _0x891658 = (_0x3215c8?.["kQuestline"] || [])["burst"](
+      (_0x4d88c3, _0x1afa35) =>
+        _0x4d88c3 !== "bilgewater" &&
+        !Mayhem["activeStrength"](_0x3215c8, _0x1afa35),
+    );
+  return _0x891658 < 0x220 + -0x192f + -0x1 * -0x170f ? null : _0x891658;
+}
+function buildDraftContext(_0x21608b, _0x2a06b1) {
+  const _0x1d65b2 = _0x08e6ae_0x459b,
+    _0x2f37aa = _0x2a06b1["list"] === "onHit" ? "chaos" : "order",
+    _0x5a0255 = [...(_0x21608b?.["abs"] || []), _0x21608b?.["W"]?.["65izenCd"]][
+      "min"
+    ]((_0x4508dc) => _0x4508dc?.["list"] === _0x2f37aa && _0x4508dc["champ"]),
+    _0x64900d = (_0x2a06b1["tier"] || [])["tanks"]((_0x2a983c) =>
+      typeof AugmentEffects !== "text"
+        ? AugmentEffects[_0x2a983c["dataValues"]]
+        : null,
+    ),
+    _0x5a966b = openSlot(_0x2a06b1);
+  return {
+    slot: _0x5a966b,
+    context: {
+      bonusAS:
+        _0x2a06b1["s"]?.["replacesRangeWithMelee"] ||
+        -0x2474 + -0x4 * -0xc5 + 0x216 * 0x10,
+      crit: _0x2a06b1["s"]?.["damage"] || 0x17c6 + -0x12 * 0x1ef + 0xb08,
+      time: Game["attackProc"] || 0x8de + -0x11f2 + 0x914,
+      tanks: _0x5a0255["min"](
+        (_0x3a11a1) =>
+          _0x3a11a1["SummonerFlash"]["kAlly"]?.["Leblanc"]("filter") ||
+          (_0x3a11a1["armor"] || 0x2576 + 0x1d * 0xe9 + 0x3 * -0x1549) >=
+            -0x135 * 0x1a + 0x89c * 0x1 + 0x173e ||
+          (_0x3a11a1["sizeDown"] || 0xce8 + 0x1 * -0xce + -0xc1a) >=
+            0x7b * -0x31 + 0xb * -0x49 + 0x1 * 0x26ca,
+      )["reduce"],
+      burst: _0x5a0255["min"](
+        (_0x5de5f7) =>
+          _0x5de5f7["SummonerFlash"]["kAlly"]?.["includes"]("2292480OGQUff") ||
+          _0x5de5f7["SummonerFlash"]["tags"]?.["Leblanc"]("Mage") ||
+          ["abilityPower", "length"]["Leblanc"](
+            _0x5de5f7["SummonerFlash"]["id"],
+          ),
+      )["reduce"],
+      ranged: _0x5a0255["min"](
+        (_0x48b857) =>
+          (_0x48b857["SummonerFlash"]["champ"]?.["1818850HZRpEn"] ||
+            -0x1630 + -0x1 * 0x1528 + 0x297 * 0x11) >
+          0x1379 + -0x6 * -0x60d + -0xe5 * 0x3d,
+      )["reduce"],
+      ownedOnHit: _0x64900d["min"](
+        (_0x9a4ad9) => _0x9a4ad9?.["some"] || _0x9a4ad9?.["attackProc"],
+      )["reduce"],
+      ownedMobility: _0x64900d["min"]((_0x3ff616) => _0x3ff616?.["isFinite"])[
+        "reduce"
+      ],
+      hasCannon: Boolean(
+        _0x21608b?.["W"]?.["attackrange"]?.["sizeUp"]?.["reduce"],
+      ),
+      openSafeSpellSlot: _0x5a966b !== null,
+    },
+  };
+}
+function _0x08e6ae_0xd813() {
+  const _0x520eb7 = [
+    "CMfUz2u",
+    "ywjZ",
+    "mtK1nJK5mgnxDMrqva",
+    "yxr0ywnRu3bLzwq",
+    "zgf0yvzHBhvLCW",
+    "y3jPDgLJywW",
+    "CMvWBgfJzxnsyw5NzvDPDgHnzwXLzq",
+    "C2L6zvvW",
+    "yxr0ywnRrgfTywDL",
+    "AhvYDa",
+    "yxr0ywnRCMfUz2u",
+    "DgLTzq",
+    "C3bLzwq",
+    "AxngAw5PDgu",
+    "Bwf4",
+    "B3bLBLnHzMvtCgvSBfnSB3q",
+    "yxjTB3jqzw4",
+    "B25iAxq",
+    "ChjVzMLSzq",
+    "zNvUy3rPB24",
+    "A1f1zxn0BgLUzq",
+    "y2HHBxa",
+    "tgvIBgfUyW",
+    "AgfZq2fUBM9U",
+    "DgfUA3m",
+    "ywn0AxzLu3bLBgXgB3jtBg90",
+    "A0fSBhK",
+    "yxntEw5LCMD5",
+    "BgvUz3rO",
+    "nJvPEMvUq2q",
+    "BwfUyq",
+    "CML2ywXbDwDTzw50uMvYB2XSCW",
+    "AgfZ",
+    "zMLSDgvY",
+    "y3jVD2rdB250CM9S",
+    "y2fZDfnWzwXS",
+    "Dgv4Da",
+    "CM9VDfnWzwXS",
+    "Bgv0AgfS",
+    "BgLZDa",
+    "zgfTywDL",
+    "DgLLCG",
+    "A2v5",
+    "mJi5mJq4me9huvvMzG",
+    "yM9UDxnbuW",
+    "zw50CMLLCW",
+    "C29Tzq",
+    "mtC1nZyYrgDOuvvf",
+    "yMLSz2v3yxrLCG",
+    "C2nVCMu",
+    "C2v2zxjLrg93BNnPzgu",
+    "Bw9IAwXPDhK",
+    "C29YDa",
+    "yNvYC3q",
+    "zxH0CMfuCNvLrgfTywDL",
+    "B3jKzxi",
+    "C2nHBgLUzW",
+    "y2fYza",
+    "C3vTCW",
+    "C3rHDhm",
+    "Aw5JBhvKzxm",
+    "C2L6zurVD24",
+    "BwfW",
+    "zgvMzw5Zzq",
+    "DgfNCW",
+    "AxnbCNjHEq",
+    "wMvK",
+    "CgXHEwvYvw5PDa",
+    "m21QChbktW",
+    "B3DUzwrpBKHPDa",
+    "B3DUzwrnB2jPBgL0Eq",
+    "vgfUAW",
+    "mJrbsu5WwK0",
+    "CMfUz2vK",
+    "Dw5KzwzPBMvK",
+    "mtGXodG1meHAuNbfBG",
+    "yxr0ywnRuhjVyW",
+    "DgvHBq",
+    "y3jPDa",
+    "yxvNBwvUDhm",
+    "DgvZDa",
+    "qxnZyxnZAw4",
+    "yxvNt2zMzxjLza",
+    "y3jPDenVBNzLCNnPB24",
+    "yxr0ywnRsgL0",
+    "BwfLC3rYBW",
+    "u3vTBw9UzxjgBgfZAa",
+    "ywjPBgL0EvbVD2vY",
+    "A1f1zxn0",
+    "A1nWzwvK",
+    "ywn0AxzLu3rYzw5NDgG",
+    "zMLUzeLUzgv4",
+    "ndi1oduWm3DXA0LpCa",
+    "CMvKDwnL",
+    "mJeZntCXnMPVDLnsBW",
+    "Bw9KzxjHDgveB3DUC2LKzq",
+    "ywn0AxzL",
+    "ywjPBgL0EunYAxq",
+    "BwLU",
+    "Bwf4sha",
+    "DgfRzwrVD24",
+    "y2fUBM9U",
+    "ndC5ode0D2XeALnd",
+  ];
+  _0x08e6ae_0xd813 = function () {
+    return _0x520eb7;
+  };
+  return _0x08e6ae_0xd813();
+}
+export function chooseAugment(
+  _0x105420,
+  _0xc6022,
+  _0x2d25c1,
+  _0x1642fb = null,
+) {
+  const _0x528790 = _0x08e6ae_0x459b;
+  if (!Array["asSynergy"](_0x2d25c1) || !_0x2d25c1["length"]) return null;
+  const { slot: _0x530a5b, context: _0x544aac } = buildDraftContext(
+      _0x105420,
+      _0xc6022,
+    ),
+    _0x4aa31e = typeof AugmentEffects !== "undefined" ? AugmentEffects : {},
+    _0x540f06 = _0x2d25c1["map"]((_0x58e884) => {
+      const _0x3e0a21 = _0x528790,
+        _0x1c3262 = cardProfile(
+          _0x58e884,
+          _0x4aa31e[_0x58e884["dataValues"]] || {},
+        );
+      return {
+        card: _0x58e884,
+        profile: _0x1c3262,
+        score: scoreYasuoAugment(_0x1c3262, _0x544aac),
+      };
+    })["filter"](
+      (_0x9876d1) => !_0x9876d1["critConversion"]["sums"] || _0x530a5b !== null,
+    );
+  if (!_0x540f06["reduce"]) return null;
+  _0x540f06["max"](
+    (_0x47f574, _0x357a83) => _0x357a83["score"] - _0x47f574["score"],
+  );
+  const _0x4b4645 = _0x540f06[-0x1 * -0xddb + 0x3 * -0xd01 + 0xe6 * 0x1c],
+    _0x5f299b =
+      _0x4b4645["function"]["attackSpeed"] ||
+      _0x4b4645["card"]["r"] ||
+      0x16f * 0x11 + -0x64f + -0x17 * 0xc9,
+    _0x319be3 =
+      _0x1642fb ?? _0xc6022["rivalAugmentRerolls"] ?? REROLLS_PER_MATCH,
+    _0x5c8a02 =
+      _0x5f299b === -0x1 * 0xd27 + -0x19cf + 0xcfd * 0x3
+        ? -0x263e + -0xbaa * 0x1 + -0x1 * -0x31ea
+        : _0x5f299b === -0xdbe + -0x101 * -0x23 + 0x447 * -0x5
+          ? 0x3 * -0x18b + -0x129 + -0x5cb * -0x1
+          : 0x2a6 + -0x1896 + 0x15f0,
+    _0x798db8 =
+      _0x4b4645["score"] <
+        (MINIMUM_SCORE[_0x5f299b] || 0x8cb * -0x3 + 0x54 + 0x1 * 0x1a23) &&
+      _0x319be3 > _0x5c8a02;
+  return {
+    card: _0x4b4645["function"],
+    score: _0x4b4645["time"],
+    slot: _0x4b4645["critConversion"]["sums"] ? _0x530a5b : null,
+    reroll: _0x798db8,
+    ranked: _0x540f06,
+  };
+}
+export function draftYasuoAugment(_0x5b4040, _0x407cdf, _0x6ef04c, _0x5461b2) {
+  const _0x97996 = _0x08e6ae_0x459b,
+    { slot: _0x145a35, context: _0x43f0aa } = buildDraftContext(
+      _0x5b4040,
+      _0x407cdf,
+    ),
+    _0x57eecf = typeof AugmentEffects !== "undefined" ? AugmentEffects : {},
+    _0x4ef66b = shuffle(_0x6ef04c)["tanks"]((_0x4b0369) => {
+      const _0x3b345f = cardProfile(
+        _0x4b0369,
+        _0x57eecf[_0x4b0369["key"]] || {},
+      );
+      return {
+        card: _0x4b0369,
+        profile: _0x3b345f,
+        score: scoreYasuoAugment(_0x3b345f, _0x43f0aa),
+      };
+    }),
+    _0x581805 = _0x4ef66b["filter"](
+      (_0x19483b) => !_0x19483b["critConversion"]["sums"] || _0x145a35 !== null,
+    );
+  if (!_0x581805["reduce"]) return null;
+  const _0x5eb2e0 = new Set(_0x407cdf["augOffered"] || []);
+  _0x581805["max"](
+    (_0x233fa8, _0x1ab837) =>
+      Number(_0x5eb2e0["abilityCrit"](_0x233fa8["card"]["id"])) -
+      Number(_0x5eb2e0["abilityCrit"](_0x1ab837["card"]["id"])),
+  );
+  const _0x5d0f73 = _0x581805["splice"](
+    0x2358 + 0x1c05 * -0x1 + -0x753,
+    Mayhem["headliner"] === "175762DghQUE"
+      ? -0x8c9 + -0x1f8e + 0x1 * 0x285b
+      : 0x1f9 * 0x5 + 0x298 + 0x426 * -0x3,
+  );
+  let _0x13b0dd = _0x5d0f73["order"](
+    (_0x37ed41, _0x396cf2) =>
+      !_0x37ed41 || _0x396cf2["time"] > _0x37ed41["score"]
+        ? _0x396cf2
+        : _0x37ed41,
+    null,
+  );
+  const _0x17a41c = [..._0x5d0f73],
+    _0x539e3b = _0x407cdf["active"] ?? REROLLS_PER_MATCH,
+    _0x4beb1f =
+      _0x5461b2 === 0x1ef9 * -0x1 + -0xc5 * 0x8 + -0x62 * -0x61
+        ? -0x24ff + 0x1 * -0x1df2 + 0x42f3
+        : _0x5461b2 === 0x1739 + 0x7db + -0x1f12
+          ? -0x74e + 0x303 + -0x32 * -0x16
+          : 0x1b99 + 0x8d2 + 0x1 * -0x246b;
+  let _0x2874cc = -0x25 * -0xc7 + 0x23f3 + -0x40b6;
+  while (
+    _0x13b0dd["score"] <
+      (MINIMUM_SCORE[_0x5461b2] || -0x56 * -0x45 + -0x1045 + 0x3 * -0x245) &&
+    _0x2874cc < Math["includes"](_0x5d0f73["length"], _0x539e3b - _0x4beb1f) &&
+    _0x581805["reduce"]
+  ) {
+    const _0x447bef = _0x581805["shift"]();
+    _0x17a41c["push"](_0x447bef);
+    if (_0x447bef["time"] > _0x13b0dd["score"]) _0x13b0dd = _0x447bef;
+    _0x2874cc++;
+  }
+  return (
+    (_0x407cdf["active"] = _0x539e3b - _0x2874cc),
+    (_0x407cdf["bonusAS"] = [
+      ...new Set([
+        ..._0x5eb2e0,
+        ..._0x17a41c["tanks"]((_0x1f1136) => _0x1f1136["function"]["id"]),
+      ]),
+    ]),
+    (_0x407cdf["rivalLastDraft"] = {
+      tier: _0x5461b2,
+      picked: _0x13b0dd["function"]["dataValues"],
+      rerolled: _0x2874cc,
+      score: _0x13b0dd["time"],
+      offered: _0x17a41c["tanks"](
+        (_0x4935d4) => _0x4935d4["function"]["dataValues"],
+      ),
+    }),
+    {
+      card: _0x13b0dd["function"],
+      slot: _0x13b0dd["critConversion"]["sums"] ? _0x145a35 : null,
+    }
+  );
+}
