@@ -36,6 +36,8 @@ CHAMPIONS = {
 MODELS = [
     "Ahri", "Lux", "Akali", "Jinx", "Garen", "Darius", "MissFortune"
 ]
+# Existing mode-2 assets were sealed with the original checked-in bundle key.
+ASSET_BASE_HASH = bytes.fromhex("66afef573288d9f2bd6f76f0738852cb8847bedc466ba4873b4045ffb6429432")
 
 
 def js_strings_and_constants(source):
@@ -82,9 +84,23 @@ def derive_master(paths, old_hash, values):
     return bytes(a ^ b ^ c for a, b, c in zip(values["MA"], values["MB"], derived))
 
 
-def seal(part, index, master):
+def unseal(raw, master, tag):
+    salt, mac, cipher = raw[:16], raw[16:48], raw[48:]
+    if hashlib.sha256(salt + cipher).digest() != mac:
+        raise ValueError(f"Asset MAC mismatch for {tag}")
+    key = hashlib.sha256(master + tag.encode() + salt).digest()
+    stream = rc4_prga(key, 768 + len(cipher))[768:]
+    plain = bytearray(len(cipher))
+    previous = salt[0]
+    for offset, value in enumerate(cipher):
+        plain[offset] = value ^ stream[offset] ^ previous
+        previous = value
+    return bytes(plain)
+
+
+def seal(part, master, tag):
     salt = os.urandom(16)
-    tag = f"S:{index}".encode()
+    tag = tag.encode()
     key = hashlib.sha256(master + tag + salt).digest()
     stream = rc4_prga(key, 768 + len(part))[768:]
     cipher = bytearray(len(part))
@@ -104,6 +120,9 @@ def update_loader_hash(source, digest):
 def main():
     loader = LOADER.read_text()
     shard_paths, values = js_strings_and_constants(loader)
+    candidate_masters = [derive_master(shard_paths, values["BH"], values)]
+    if values["BH"] != ASSET_BASE_HASH:
+        candidate_masters.append(derive_master(shard_paths, ASSET_BASE_HASH, values))
     bundle = json.loads(BUNDLE_FILE.read_text())
 
     for module_id, source_path in MODULES.items():
@@ -131,7 +150,35 @@ def main():
     digest = hashlib.sha256(compressed).digest()
     master = derive_master(shard_paths, digest, values)
     pieces = [compressed[i * len(compressed) // len(shard_paths):(i + 1) * len(compressed) // len(shard_paths)] for i in range(len(shard_paths))]
-    sealed = [seal(piece, i, master) for i, piece in enumerate(pieces)]
+    sealed = [seal(piece, master, f"S:{i}") for i, piece in enumerate(pieces)]
+
+    # Mode-2 VFS assets use the bundle-derived key too. Reseal them whenever the
+    # bundle hash changes, or the loader would return ciphertext where JSON is expected.
+    mode2_assets = [(key, path) for key, (path, mode) in bundle["v"].items() if mode == 2]
+    old_master = None
+    for candidate in candidate_masters:
+        key, path = mode2_assets[0]
+        try:
+            sample = unseal((ROOT / path).read_bytes(), candidate, "J:" + key)
+            json.loads(zlib.decompress(sample, -15))
+            old_master = candidate
+            break
+        except (ValueError, zlib.error, json.JSONDecodeError):
+            continue
+    if mode2_assets and old_master is None:
+        raise ValueError("Could not identify the current VFS asset encryption key")
+
+    seen_assets = set()
+    for key, (path, mode) in bundle["v"].items():
+        if mode != 2 or path in seen_assets:
+            continue
+        seen_assets.add(path)
+        tag = "J:" + key
+        old_data = (ROOT / path).read_bytes()
+        packed_asset = unseal(old_data, old_master, tag)
+        zlib.decompress(packed_asset, -15)
+        (ROOT / path).write_bytes(seal(packed_asset, master, tag))
+
     for path, data in zip(shard_paths, sealed):
         (ROOT / path).write_bytes(data)
 
@@ -142,7 +189,7 @@ def main():
             "window.APP.championModules = {\nYasuo: modUrls[B.k.Yasuo],\nYone: modUrls[B.k.Yone],\nZed: modUrls[B.k.Zed],\n};",
             dynamic_map,
         )
-    if new_loader == loader:
+    if new_loader == loader and digest != values["BH"]:
         raise ValueError("Bootloader update did not apply")
     LOADER.write_text(new_loader)
     BUNDLE_FILE.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n")
@@ -173,6 +220,10 @@ def main():
     if hashlib.sha256(check).digest() != digest:
         raise ValueError("Repacked bundle hash mismatch")
     json.loads(zlib.decompress(check, -15))
+    for key, (path, mode) in bundle["v"].items():
+        if mode == 2:
+            asset = unseal((ROOT / path).read_bytes(), master, "J:" + key)
+            json.loads(zlib.decompress(asset, -15))
     print(f"Installed {len(CHAMPIONS)} champions and {len(MODELS)} rigged models; bundle {len(serialized):,} bytes, compressed {len(compressed):,} bytes.")
 
 
