@@ -63,11 +63,29 @@ class HeroKit {
       object.frustumCulled = false;
       object.castShadow = true;
       object.receiveShadow = true;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      const imported = Array.isArray(object.material) ? object.material : [object.material];
+      const materials = imported.map((material) => {
+        if (!material?.isMeshBasicMaterial) return material;
+        const shaded = new THREE.MeshLambertMaterial({
+          map: material.map,
+          alphaMap: material.alphaMap,
+          color: material.color?.clone() || new THREE.Color(0xffffff),
+          transparent: material.transparent,
+          opacity: material.opacity,
+          alphaTest: material.alphaTest,
+          depthWrite: material.depthWrite,
+          vertexColors: material.vertexColors,
+          blending: material.blending,
+          side: THREE.DoubleSide,
+          fog: true,
+          toneMapped: true,
+        });
+        shaded.name = material.name;
+        shaded.needsUpdate = true;
+        return shaded;
+      });
+      object.material = Array.isArray(object.material) ? materials : materials[0];
       this.materials.push(...materials);
-      for (const material of materials) {
-        if (material) material.side = THREE.DoubleSide;
-      }
     });
 
     for (const clip of glb.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));

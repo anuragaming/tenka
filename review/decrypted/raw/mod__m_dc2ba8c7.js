@@ -9,8 +9,8 @@ import { Nav } from '@m/60db7f9e';
 import { TerrainHeight } from '@m/4bb20005';
 const _0xf3f9fb=["pryjqg==","8f7y9NLYzsTYqr8=","9+vx+4mYg4aR9Of87tjO","4eng7sjGzsLUq6X/tpWT","9uPm6MLNgtnLobk=","9+vx+4mYg4aR9Of869XO","6+Ph98DE","8Po=","8Pqi","9uf9","9uf/","5OL+","9uf69OjGy9PF","9uf69PbNxtHVsA==","7Oj//w==","9/n9","5Pjn+8LD","4eny7sk=","5OL+xQ==","6v73/9M=","4+X989LAytI=","puX9+c3dy9Od+Km3vomJsYOZcX50YCEsWUZaLDo2OCwICRdaqrWv+PLWxtPV4O3u4/LT0Q==","6/n++MTa","0eT6exsX2pbOr66+vJSIgNU=","8en98cCGw9nKia6/tpKeqYedc2J4e2w=","5Pz6tczJ35jNrLs=","5+3g/w==","5u397MDb","t+g=","6On389TF3w==","7eX08tE=","4en1+9TE2w==","7eX08ozYysTbq7m/uI6Eiw==","0snR3e33zNnQtLm3qpOCiqqIZnJlbW1DckcINio=","6OPx+w==","9ePg89XBwNg=","4+3/9vfNw9nerb+r","5Pjn6MjK2sLY5L23utPHiJSQb1x0dHBFREBCeUMlOTcDAwEXoe7j+fzQi8XcobOmsK63g5ydxAw=","puX9+c3dy9Od+Km3vomJsYOZcX50YCE=","4/72/w==","5/76/sbNgtvctOaksIWQ","7eX08g==","8ODn6MA=","6ePk","5+X//cTfzsLYtg==","5+D89cw=","6O3j","8fnh6MTc3A==","9vjh78Lc2sTYtw==","6OX9887G3A==","9uT86srNysbYtrg=","9ePh9dI=","4/786dXPzsLYtw==","6O3988fN3MI=","6+O++cDLx9M=","6uc=","yW0oDciI21cHZ6LytIGJh5OZcH4xev6cjlobhtix7M0=","6O3j/cTH","QRzy9MaIyN9cfmi7+Y0kTdU4kuuqk34GRfeXLCFwcX4Ljcnb8aj78+XQ3sDc7ung","QRzy9MaIy1cGdaW1+bSVD05ZLypfcNyGDXdTgeQ+P3JFOBu8MU4u+PqE5dp6Yqni9ZAgR5+Q3yAtRHRQRh4ZEA==","6On389TF","tfQ=","8enr","4ejg","9eL0","8unx/c3LwNjJobOmtY+Umg==","8unx/c2FzNnTsK6qrc2LgYaI","0f5QNs/Aj9LIvSppXpTHjDZdbCp8+aWDWRRVJajr+H4GjcnZ7+CvwfjG7P6X","8unx/c3LwNjJobOmq4WUmpqOZm4=","zuRQLs/Pj9rUB2G8+YsGVEqII86A3q/HlpdYYjo4NjoAHlMt5OrI2rOE/8B6bKmm9RhygxBDfnMtf3NLyIu0UGUnO5nVBghWCfZqKDqAxMbcnLejMGJgksM=","8unx/c2F3N7coK6g","8OL3/8fBwdPZ","9u31/w==","8+3h48jGyJbLoajg+Y2GnqOVcGN+dk9JXl1PKyY+bFQQAhoc7vritvvIxNPN4KC8tK+QvpiVmj0H","puX9+c3dy9Od+LugtoqCjYGjdW9jbHpeEw==","8+3h48jGyJbLoajg+Y2GnqOVcGN+dk9JXl1PKyY+bFQQAhoc7vritu7FxsLVpbX8kfyOi4GulnVke3UZI0VZVyMjITdBHgoVSaTm8+n2zt3c062Ivq2xgp7P8Q==","8OL6/M7awpbbqKSzrcCAnJSPcF54dXodJw==","puX9+c3dy9Od+Kazqb+BnJSbbm9/bCE=","puX9+c3dy9Od+KSiuJGSi6qacWt2dXpIWQo="];(function(a,n){while(n--)a.push(a.shift());})(_0xf3f9fb,0x18);const _0xaf37ae=(function(){const c={},td=new TextDecoder();return function(k){k-=0xb1;if(c[k]!==undefined)return c[k];const b=atob(_0xf3f9fb[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^((0x85+(i*7))&255);return(c[k]=td.decode(u));};})();
 export const GROUND_Y = -188;
-const LOW_MEMORY_GRAPHICS_KEY = _0xaf37ae(0xb1);
-const LOW_MEMORY_TEXTURE_SIZE = 512;
+const LOW_MEMORY_GRAPHICS_KEY = "tenka.lowMemoryGraphics.v2";
+const LOW_MEMORY_TEXTURE_SIZE = 1024;
 const CHAMPION_VIEWS = {
 first: { fov: 66, distance: 20, height: 145, shoulder: 0, focus: 640, focusHeight: 0 },
 second: { fov: 53, distance: 465, height: 250, shoulder: 0, focus: 30, focusHeight: 72 },
@@ -227,6 +227,8 @@ stencil: !this.isMobile,
 powerPreference: this.isMobile ? _0xaf37ae(0xb8) : _0xaf37ae(0xb9),
 });
 this.supportsS3TC = !!this.renderer.extensions.has(_0xaf37ae(0xba));
+const pixelRatioCap = this.isMobile ? (this.lowMemoryGraphics ? 1.25 : 1.5) : 2;
+this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
 this.renderer.setSize(w, h);
 this.viewportWidth = w;
 this.viewportHeight = h;
