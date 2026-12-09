@@ -49,6 +49,7 @@ class HeroKit {
     this.id = profile.id;
     this.owner = actor.unit?.onlineId || (actor.isPlayer ? "player" : actor.unit?.id);
     this.curName = "idle";
+    this.motionPosition = { x: this.st.pos.x, y: this.st.pos.y };
 
     const bounds = new THREE.Box3().setFromObject(this.mesh);
     const size = bounds.getSize(new THREE.Vector3());
@@ -455,8 +456,12 @@ class HeroKit {
     }
   }
 
-  syncPosition(dt = 0, walking = false) {
+  syncPosition(dt = 0, walking = null) {
     const pos = this.st.pos;
+    const moved = Math.hypot(pos.x - this.motionPosition.x, pos.y - this.motionPosition.y);
+    this.motionPosition.x = pos.x;
+    this.motionPosition.y = pos.y;
+    if (walking === null) walking = dt > 0 && moved > 2;
     this.group.position.copy(this.W.actorPosition(pos.x, pos.y));
     this.group.position.y += globalThis.Mayhem?.motionLift?.(this.st) || 0;
     const yaw = Math.PI / 2 + (this.st.facing || 0);
