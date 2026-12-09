@@ -15,7 +15,7 @@ window.APP = {
             championLab: false,
             map: "",
             defaultChamp: "Yone",
-            championModules: {"Yasuo":"assets\/js\/champions\/Yasuo.js?v=1796544317","Yone":"assets\/js\/champions\/Yone.js?v=1796544317","Zed":"assets\/js\/champions\/Zed.js?v=1796544317"},
+            championModules: {"Yasuo":"assets/js/champions/Yasuo.js?v=1796544317","Yone":"assets/js/champions/Yone.js?v=1796544317","Zed":"assets/js/champions/Zed.js?v=1796544317","Ahri":"assets/js/champions/Ahri.js?v=1796544317","Lux":"assets/js/champions/Lux.js?v=1796544317","Akali":"assets/js/champions/Akali.js?v=1796544317","Jinx":"assets/js/champions/Jinx.js?v=1796544317","Garen":"assets/js/champions/Garen.js?v=1796544317","Darius":"assets/js/champions/Darius.js?v=1796544317","MissFortune":"assets/js/champions/MissFortune.js?v=1796544317"},
             defaultMap: "bilgewater",
             playableMaps: ["bilgewater"],
             gameConfig: {"maps":["bilgewater"],"defaultMap":"bilgewater","soloModes":["mayhem","custom","lab"],"defaultMode":"mayhem","online":true,"maintenance":false,"announcement":"","minions":true,"firstWave":50,"networks":["internet"],"defaultNetwork":"internet","publicRooms":false,"defaultRoomAccess":"invite","roomRefreshSeconds":5,"maxOnlinePlayers":4,"defaultOnlinePlayers":2,"onlineCapacities":[2,4],"allowOnlineCapacityChoice":true,"onlineBots":true,"maxSoloTeam":5,"defaultBotDifficulty":"intermediate","lobbyChat":false,"chatOpen":true,"invites":false,"chatInterval":2,"feedbackOpen":false},

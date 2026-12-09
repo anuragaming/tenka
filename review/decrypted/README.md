@@ -11,3 +11,9 @@ Extracted from commit `240b5accc275d7f022bfe8fb2648db411abca949` in this reposit
 The bundle’s outer encryption and compression are fully removed. The string pass does not restore original variable names, comments, formatting, or source maps; some inner obfuscation remains. Use `raw/` when exact extracted bytes matter.
 
 The app may fetch game assets from external hosts at runtime. These extracted files have not been modified in the deployed app and should be reviewed as text before running.
+
+## Five to ten playable champions
+
+The `codex/five-champions` branch adds Ahri, Lux, Akali, Jinx, Garen, Darius, and Miss Fortune alongside Yasuo, Yone, and Zed. Their GLB assets include rigged models, textures, and animation clips. The source modules in `src/champions/` define each kit and share the GLTF/animation loader in `src/champions/hero-kit.js`.
+
+Run `python tools/build_champion_expansion.py` after changing these source modules to rebuild the encrypted payload. The model assets and their attribution are documented in `assets/champion_models/README.md`.

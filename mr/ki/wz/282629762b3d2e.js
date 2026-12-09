@@ -2,7 +2,7 @@ const _0x195acd=["8+yEjoE=","6fi1o6e6kYyOrA==","8PaPkw==","6fuvqLrv","/lh7UKf1pC
 (async function(){
 'use strict';
 const _SL = [_0xe7584e(0xd2),_0xe7584e(0xd3),_0xe7584e(0xd4),_0xe7584e(0xd5),_0xe7584e(0xd6),_0xe7584e(0xd7),_0xe7584e(0xd8),_0xe7584e(0xd9),_0xe7584e(0xda),_0xe7584e(0xdb),_0xe7584e(0xdc),_0xe7584e(0xdd),_0xe7584e(0xde),_0xe7584e(0xdf),_0xe7584e(0xe0),_0xe7584e(0xe1),_0xe7584e(0xe2),_0xe7584e(0xe3),_0xe7584e(0xe4),_0xe7584e(0xe5),_0xe7584e(0xe6),_0xe7584e(0xe7)];
-const _BH = new Uint8Array([102,175,239,87,50,136,217,242,189,111,118,240,115,136,82,203,136,71,190,220,70,107,164,135,59,64,69,255,182,66,148,50]);
+const _BH = new Uint8Array([250,23,18,161,87,54,29,47,179,4,127,8,233,147,79,17,113,10,207,250,19,54,183,121,157,39,29,237,155,201,7,170]);
 const _MA = new Uint8Array([192,133,212,8,60,229,29,122,170,89,88,31,208,136,61,107,121,145,126,206,116,25,214,103,152,163,252,0,250,31,141,175]);
 const _MB = new Uint8Array([92,225,226,123,202,72,80,217,130,189,151,97,42,108,203,145,151,245,44,130,250,37,86,4,170,46,190,155,180,19,121,63]);
 const _BASE = new URL(_0xe7584e(0xe8), document.baseURI).href;
@@ -502,11 +502,7 @@ s.remove();
 _stage = _0xe7584e(0x119);
 execClassic(B.a);
 window.APP.worldModule = modUrls[B.w];
-window.APP.championModules = {
-Yasuo: modUrls[B.k.Yasuo],
-Yone: modUrls[B.k.Yone],
-Zed: modUrls[B.k.Zed],
-};
+window.APP.championModules = Object.fromEntries(Object.entries(B.k).map(([name, id]) => [name, modUrls[id]]).filter(([, url]) => url));
 _stage = _0xe7584e(0x11a);
 const lastIdx = B.s.length - 1;
 for(let idx = 0; idx < lastIdx; idx++){
